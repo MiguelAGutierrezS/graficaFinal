@@ -534,8 +534,8 @@ public static class ConstruirEdificioCompleto
         string pref = esLaboratorio ? "LAB" : "AULA";
         if (esLaboratorio)
         {
-            MobiliarioEdificio.EquiparLaboratorio(mobiliario, $"Lab_{baseAula + 1}", 31.5f, 42.7f, 11.5f, 20.8f, true, true);
-            MobiliarioEdificio.EquiparLaboratorio(mobiliario, $"Lab_{baseAula + 2}", 33.7f, 44.9f, 0.2f, 7.3f, false, true);
+            MobiliarioEdificio.EquiparLaboratorio(mobiliario, $"LabMac_{baseAula + 1}", 31.5f, 42.7f, 11.5f, 20.8f, true, true, true);
+            MobiliarioEdificio.EquiparLaboratorio(mobiliario, $"LabMac_{baseAula + 2}", 33.7f, 44.9f, 0.2f, 7.3f, false, true, true);
             MobiliarioEdificio.EquiparLaboratorio(mobiliario, $"Lab_{baseAula + 3}", 42.9f, 54.1f, 11.5f, 20.8f, true, false);
             MobiliarioEdificio.EquiparLaboratorio(mobiliario, $"Lab_{baseAula + 4}", 45.1f, 56.3f, 0.2f, 7.3f, false, false);
             MobiliarioEdificio.EquiparLaboratorio(mobiliario, $"Lab_{baseAula + 5}", 54.3f, 65.5f, 11.5f, 20.8f, true, true);
@@ -555,8 +555,8 @@ public static class ConstruirEdificioCompleto
 
         CrearEtiqueta("Label_Pasillo", etiquetas, "PASILLO", new Vector3(52.0f, 2.8f, 9.4f), 0f);
         CrearEtiqueta("Label_Dir1", etiquetas, "DIRECCION", new Vector3(22.2f, 2.8f, 4.0f), 180f);
-        CrearEtiqueta("Label_A1", etiquetas, $"{pref} {baseAula + 1}", new Vector3(37.1f, 2.8f, 16.2f), 0f);
-        CrearEtiqueta("Label_A2", etiquetas, $"{pref} {baseAula + 2}", new Vector3(39.3f, 2.8f, 3.7f), 180f);
+        CrearEtiqueta("Label_A1", etiquetas, esLaboratorio ? $"LAB MAC {baseAula + 1}" : $"{pref} {baseAula + 1}", new Vector3(37.1f, 2.8f, 16.2f), 0f);
+        CrearEtiqueta("Label_A2", etiquetas, esLaboratorio ? $"LAB MAC {baseAula + 2}" : $"{pref} {baseAula + 2}", new Vector3(39.3f, 2.8f, 3.7f), 180f);
         CrearEtiqueta("Label_A3", etiquetas, $"{pref} {baseAula + 3}", new Vector3(48.5f, 2.8f, 16.2f), 0f);
         CrearEtiqueta("Label_A4", etiquetas, $"{pref} {baseAula + 4}", new Vector3(50.7f, 2.8f, 3.7f), 180f);
         CrearEtiqueta("Label_A5", etiquetas, $"{pref} {baseAula + 5}", new Vector3(59.9f, 2.8f, 16.2f), 0f);

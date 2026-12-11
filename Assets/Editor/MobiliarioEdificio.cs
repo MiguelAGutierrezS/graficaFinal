@@ -15,6 +15,7 @@ public static class MobiliarioEdificio
 
     static Material matMesaBlanca, matSillaAzul, matMetalGris, matCortinaAzul, matCortinaRoja;
     static Material matPizarra, matProyeccion, matPcNegro, matPantallaEncendida, matAluminio, matRojoGabinete, matVidrioClaro;
+    static Material matMacBlanco, matPantallaMac;
 
     public static void CargarMateriales()
     {
@@ -30,6 +31,8 @@ public static class MobiliarioEdificio
         matAluminio = ObtenerOCrear("Mat_Aluminio", new Color(0.76f, 0.78f, 0.80f), 0.75f, 0.7f);
         matRojoGabinete = ObtenerOCrear("Mat_Gabinete_Incendio", new Color(0.78f, 0.10f, 0.10f), 0.2f, 0.45f);
         matVidrioClaro = ObtenerOCrearVidrio("Mat_Vidrio_Auditorio", new Color(0.70f, 0.86f, 0.94f, 0.32f));
+        matMacBlanco = ObtenerOCrear("Mat_iMac_Blanco", new Color(0.95f, 0.96f, 0.97f), 0.15f, 0.65f);
+        matPantallaMac = ObtenerOCrear("Mat_iMac_Pantalla", new Color(0.18f, 0.55f, 0.86f), 0.1f, 0.75f, new Color(0.14f, 0.38f, 0.68f));
     }
 
     // =========================================================================
@@ -101,7 +104,7 @@ public static class MobiliarioEdificio
     //    Mesas pegadas hasta la pared de ambos lados (zMin y zMax), pasillo central
     //    para caminar por en medio, 6 filas en labs grandes y espacio libre antes de la puerta.
     // =========================================================================
-    public static void EquiparLaboratorio(Transform padre, string nombre, float xMin, float xMax, float zMin, float zMax, bool ventanaAlNorte, bool frenteEnXMin = true)
+    public static void EquiparLaboratorio(Transform padre, string nombre, float xMin, float xMax, float zMin, float zMax, bool ventanaAlNorte, bool frenteEnXMin = true, bool esMac = false)
     {
         CargarMateriales();
         GameObject grupo = CrearGrupo($"Equip_{nombre}", padre);
@@ -146,17 +149,22 @@ public static class MobiliarioEdificio
         for (int f = 0; f < numFilas; f++)
         {
             float px = xInicio + dirDesdeFrente * (f * pasoX);
-            CrearMediaMesaLab(grupo.transform, $"Fila_Lab_{f + 1}_Izq", px, zCentroSur, largoMesaSur, rotFila);
-            CrearMediaMesaLab(grupo.transform, $"Fila_Lab_{f + 1}_Der", px, zCentroNorte, largoMesaNorte, rotFila);
+            CrearMediaMesaLab(grupo.transform, $"Fila_Lab_{f + 1}_Izq", px, zCentroSur, largoMesaSur, rotFila, esMac);
+            CrearMediaMesaLab(grupo.transform, $"Fila_Lab_{f + 1}_Der", px, zCentroNorte, largoMesaNorte, rotFila, esMac);
         }
     }
 
-    static void CrearMediaMesaLab(Transform padre, string nombre, float x, float zCentro, float largoMesa, float rotY)
+    static void CrearMediaMesaLab(Transform padre, string nombre, float x, float zCentro, float largoMesa, float rotY, bool esMac)
     {
         GameObject filaObj = CrearGrupo(nombre, padre, new Vector3(x, 0f, zCentro));
         filaObj.transform.localRotation = Quaternion.Euler(0f, rotY, 0f);
 
         CrearCaja("Mesa_Larga", filaObj.transform, new Vector3(0f, 0.74f, 0f), new Vector3(0.68f, 0.05f, largoMesa), matMesaBlanca, true);
+        if (esMac)
+        {
+            // Filo azul característico del borde de mesa del laboratorio Mac (foto)
+            CrearCaja("Borde_Azul_Frontal", filaObj.transform, new Vector3(0.34f, 0.74f, 0f), new Vector3(0.018f, 0.052f, largoMesa), matSillaAzul, false);
+        }
         CrearCaja("Pata_1", filaObj.transform, new Vector3(0f, 0.36f, -largoMesa * 0.44f), new Vector3(0.58f, 0.72f, 0.06f), matMetalGris, false);
         CrearCaja("Pata_2", filaObj.transform, new Vector3(0f, 0.36f, largoMesa * 0.44f), new Vector3(0.58f, 0.72f, 0.06f), matMetalGris, false);
 
@@ -168,7 +176,11 @@ public static class MobiliarioEdificio
         for (int p = 0; p < pcs; p++)
         {
             float pz = pcs == 1 ? 0f : zStart + p * zStep;
-            CrearEstacionPC(filaObj.transform, $"PC_{p + 1}", new Vector3(0f, 0.765f, pz));
+            if (esMac)
+                CrearEstacionMac(filaObj.transform, $"iMac_{p + 1}", new Vector3(0f, 0.765f, pz));
+            else
+                CrearEstacionPC(filaObj.transform, $"PC_{p + 1}", new Vector3(0f, 0.765f, pz));
+
             CrearSillaSimple(filaObj.transform, $"Silla_Lab_{p + 1}", new Vector3(0.56f, 0f, pz), -90f);
         }
     }
@@ -397,6 +409,26 @@ public static class MobiliarioEdificio
         CrearCaja("CPU_Torre", pc.transform, new Vector3(-0.04f, 0.21f, 0.34f), new Vector3(0.42f, 0.42f, 0.18f), matPcNegro, false);
         // Teclado
         CrearCaja("Teclado", pc.transform, new Vector3(0.14f, 0.015f, -0.05f), new Vector3(0.16f, 0.02f, 0.42f), matPcNegro, false);
+    }
+
+    static void CrearEstacionMac(Transform padre, string nombre, Vector3 posBaseMesa)
+    {
+        GameObject mac = CrearGrupo(nombre, padre, posBaseMesa);
+        // Pie de aluminio en L característico del iMac (foto)
+        CrearCaja("iMac_Base", mac.transform, new Vector3(-0.12f, 0.008f, 0f), new Vector3(0.18f, 0.015f, 0.14f), matAluminio, false);
+        CrearCaja("iMac_Cuello", mac.transform, new Vector3(-0.17f, 0.09f, 0f), new Vector3(0.02f, 0.16f, 0.10f), matAluminio, false);
+
+        // Cuerpo ultradelgado blanco/plateado del iMac mirando hacia +X
+        CrearCaja("iMac_Chasis", mac.transform, new Vector3(-0.14f, 0.29f, 0f), new Vector3(0.024f, 0.38f, 0.56f), matMacBlanco, false);
+        // Pantalla frontal con borde blanco inferior (mentón del iMac)
+        CrearCaja("iMac_Pantalla", mac.transform, new Vector3(-0.126f, 0.31f, 0f), new Vector3(0.008f, 0.31f, 0.52f), matPantallaMac, false);
+        // Parte trasera blanca con texto "hello" (como los iMac nuevos de la foto)
+        CrearEtiqueta("iMac_Back_Hello", mac.transform, "hello", new Vector3(-0.155f, 0.30f, 0f), 90f, 0.75f, new Color(0.42f, 0.45f, 0.48f));
+
+        // Magic Keyboard blanco + Magic Mouse blanco + fuente blanca sobre la mesa
+        CrearCaja("Magic_Keyboard", mac.transform, new Vector3(0.11f, 0.008f, -0.04f), new Vector3(0.12f, 0.014f, 0.30f), matMacBlanco, false);
+        CrearCaja("Magic_Mouse", mac.transform, new Vector3(0.11f, 0.008f, 0.18f), new Vector3(0.10f, 0.014f, 0.06f), matMacBlanco, false);
+        CrearCaja("Adaptador_Blanco", mac.transform, new Vector3(-0.02f, 0.018f, 0.21f), new Vector3(0.09f, 0.032f, 0.09f), matMacBlanco, false);
     }
 
     static void CrearCortina(Transform padre, string nombre, Vector3 centro, float ancho, float alto, bool aLoLargoDeX, Material mat)
