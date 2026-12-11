@@ -1,17 +1,24 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
- 
-// La vida del jugador. Si toca el fuego se prende: pierde vida poco a poco,
-// la pantalla se pone roja y ve llamas. Si la vida llega a 0, pierde.
+
+// La vida del jugador. Si toca el fuego se prende; si respira humo dentro del edificio,
+// pierde vida más rápido estando de pie que agachado ([C] o [Ctrl]).
 public class SaludJugador : MonoBehaviour
 {
     [Header("Vida")]
     [SerializeField] float vidaMaxima = 100f;
     [SerializeField] float danoPorSegundo = 20f;
-    [SerializeField] float segundosEnLlamas = 2f;   // sigue ardiendo un rato después de salir del fuego
- 
+    [SerializeField] float segundosEnLlamas = 2f;
+
+    [Header("Daño por humo")]
+    [SerializeField] float danoHumoDePie = 4.8f;
+    [SerializeField] float danoHumoAgachado = 1.1f;
+    [SerializeField] float umbralIntensidadHumo = 0.12f;
+    [SerializeField] float limiteExteriorZ = 0.2f;
+
     [Header("Referencias")]
     [SerializeField] ControladorPrimeraPersona controlador;
     [SerializeField] Slider barraVida;
@@ -19,89 +26,161 @@ public class SaludJugador : MonoBehaviour
     [SerializeField] ParticleSystem llamasEnVista;
     [SerializeField] AudioSource sonidoQuemadura;
     [SerializeField] GameObject mensajeFinal;
- 
+
     float vida;
-    float tiempoEnLlamas;   // segundos que le quedan ardiendo
+    float tiempoEnLlamas;
     bool derrotado;
- 
+    HumoAmbiente humoAmbiente;
+    TextMeshProUGUI textoEstadoHumo;
+
     void Start()
     {
         vida = vidaMaxima;
-        barraVida.maxValue = vidaMaxima;
-        barraVida.value = vida;
-        mensajeFinal.SetActive(false);
+        if (barraVida != null)
+        {
+            barraVida.maxValue = vidaMaxima;
+            barraVida.value = vida;
+        }
+        if (mensajeFinal != null) mensajeFinal.SetActive(false);
+
+        humoAmbiente = FindAnyObjectByType<HumoAmbiente>();
+        CrearAvisoHumoHUD();
     }
- 
+
     // La llama el fuego en cada cuadro mientras el jugador lo toca.
     public void Prender()
     {
         tiempoEnLlamas = segundosEnLlamas;
     }
- 
+
     void Update()
     {
         if (derrotado)
         {
-            // Con R se vuelve a cargar la escena desde el principio.
-            if (Keyboard.current.rKey.wasPressedThisFrame)
+            if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame)
             {
                 SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
             }
             return;
         }
- 
+
         bool ardiendo = tiempoEnLlamas > 0f;
         if (ardiendo)
         {
             tiempoEnLlamas -= Time.deltaTime;
-            // Time.deltaTime son los segundos desde el cuadro anterior:
-            // multiplicar por él hace que se pierda danoPorSegundo en cada segundo.
             vida -= danoPorSegundo * Time.deltaTime;
-            barraVida.value = vida;
-            if (vida <= 0f)
+        }
+
+        // Daño por inhalación de humo dentro del edificio: mucho menor si el jugador está agachado.
+        bool enHumo = false;
+        bool agachado = controlador != null && controlador.EstaAgachado;
+        if (humoAmbiente != null && humoAmbiente.IntensidadNormalizada >= umbralIntensidadHumo && transform.position.z > limiteExteriorZ)
+        {
+            enHumo = true;
+            float factor = humoAmbiente.IntensidadNormalizada;
+            float danoHumo = (agachado ? danoHumoAgachado : danoHumoDePie) * factor;
+            vida -= danoHumo * Time.deltaTime;
+        }
+
+        if (barraVida != null) barraVida.value = Mathf.Max(0f, vida);
+
+        ActualizarAvisoHumo(enHumo, agachado);
+
+        if (vida <= 0f)
+        {
+            Perder(ardiendo);
+            return;
+        }
+
+        MostrarQuemadura(ardiendo, enHumo && !agachado);
+    }
+
+    void ActualizarAvisoHumo(bool enHumo, bool agachado)
+    {
+        if (textoEstadoHumo == null) return;
+
+        if (!enHumo)
+        {
+            textoEstadoHumo.text = agachado ? "Agachado ([C] o [Ctrl] para levantarte)" : "";
+            textoEstadoHumo.color = new Color(0.75f, 0.92f, 1f);
+            return;
+        }
+
+        if (agachado)
+        {
+            textoEstadoHumo.text = "HUMO: Agachado (daño reducido) — Dirígete a la salida";
+            textoEstadoHumo.color = new Color(0.45f, 1f, 0.55f);
+        }
+        else
+        {
+            textoEstadoHumo.text = "¡HUMO DENSO! Pierdes vida rápido de pie — Pulsa [C] o [Ctrl] para agacharte";
+            textoEstadoHumo.color = new Color(1f, 0.72f, 0.25f);
+        }
+    }
+
+    void MostrarQuemadura(bool ardiendo, bool ahogandoseDePie)
+    {
+        if (pantallaRoja != null)
+        {
+            float alfa = (1f - vida / vidaMaxima) * 0.5f;
+            if (ardiendo)
             {
-                Perder();
-                return;
+                alfa += 0.15f + Mathf.PingPong(Time.time * 2f, 0.15f);
+            }
+            else if (ahogandoseDePie)
+            {
+                alfa += 0.06f + Mathf.PingPong(Time.time * 1.4f, 0.06f);
+            }
+            Color color = pantallaRoja.color;
+            color.a = Mathf.Clamp01(alfa);
+            pantallaRoja.color = color;
+        }
+
+        if (llamasEnVista != null && sonidoQuemadura != null)
+        {
+            if (ardiendo && !llamasEnVista.isPlaying)
+            {
+                llamasEnVista.Play();
+                sonidoQuemadura.Play();
+            }
+            else if (!ardiendo && llamasEnVista.isPlaying)
+            {
+                llamasEnVista.Stop();
+                sonidoQuemadura.Stop();
             }
         }
- 
-        MostrarQuemadura(ardiendo);
     }
- 
-    void MostrarQuemadura(bool ardiendo)
-    {
-        // Cuanta menos vida, más roja la pantalla. Mientras arde, además titila.
-        float alfa = (1f - vida / vidaMaxima) * 0.5f;
-        if (ardiendo)
-        {
-            alfa += 0.15f + Mathf.PingPong(Time.time * 2f, 0.15f);
-        }
-        Color color = pantallaRoja.color;
-        color.a = alfa;
-        pantallaRoja.color = color;
- 
-        // Enciende o apaga las llamas y el sonido solo cuando cambia el estado.
-        if (ardiendo && !llamasEnVista.isPlaying)
-        {
-            llamasEnVista.Play();
-            sonidoQuemadura.Play();
-        }
-        else if (!ardiendo && llamasEnVista.isPlaying)
-        {
-            llamasEnVista.Stop();
-            sonidoQuemadura.Stop();
-        }
-    }
- 
-    void Perder()
+
+    void Perder(bool porFuego)
     {
         derrotado = true;
         vida = 0f;
-        barraVida.value = 0f;
-        controlador.enabled = false;   // ya no se mueve, y su OnDisable libera el ratón
-        llamasEnVista.Stop();
-        sonidoQuemadura.Stop();
-        mensajeFinal.SetActive(true);
-        Debug.Log("El jugador se quemó.");
+        if (barraVida != null) barraVida.value = 0f;
+        if (controlador != null) controlador.enabled = false;
+        if (llamasEnVista != null) llamasEnVista.Stop();
+        if (sonidoQuemadura != null) sonidoQuemadura.Stop();
+        if (mensajeFinal != null) mensajeFinal.SetActive(true);
+        Debug.Log(porFuego ? "El jugador se quemó." : "El jugador cayó por inhalación de humo.");
+    }
+
+    void CrearAvisoHumoHUD()
+    {
+        Canvas canvas = barraVida != null ? barraVida.GetComponentInParent<Canvas>() : FindAnyObjectByType<Canvas>();
+        if (canvas == null) return;
+
+        GameObject go = new GameObject("AvisoHumoHUD");
+        go.transform.SetParent(canvas.transform, false);
+        RectTransform rt = go.AddComponent<RectTransform>();
+        rt.anchorMin = new Vector2(0.5f, 1f);
+        rt.anchorMax = new Vector2(0.5f, 1f);
+        rt.pivot = new Vector2(0.5f, 1f);
+        rt.anchoredPosition = new Vector2(0f, -24f);
+        rt.sizeDelta = new Vector2(920f, 44f);
+
+        textoEstadoHumo = go.AddComponent<TextMeshProUGUI>();
+        textoEstadoHumo.alignment = TextAlignmentOptions.Center;
+        textoEstadoHumo.fontSize = 22f;
+        textoEstadoHumo.fontStyle = FontStyles.Bold;
+        textoEstadoHumo.text = "";
     }
 }

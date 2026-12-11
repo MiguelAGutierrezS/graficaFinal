@@ -46,6 +46,8 @@ public static class ConstruirEdificioCompleto
 
     const string RutaMatPared = "Assets/Materiales/Mat_Pared.mat";
     const string RutaMatPiso = "Assets/Materiales/Mat_Piso.mat";
+    const string RutaShaderSenal = "Assets/Shaders/SG_SenalEmergencia.shadergraph";
+    const string RutaMatSenal = "Assets/Materiales/Mat_SenalEmergencia.mat";
     const string RutaPrefabFuego = "Assets/Prefabs/Fuego.prefab";
     const string RutaPrefabAlarma = "Assets/Prefabs/Marcador_Alarma.prefab";
     const string RutaPrefabSalida = "Assets/Prefabs/Marcador_Salida.prefab";
@@ -54,7 +56,7 @@ public static class ConstruirEdificioCompleto
     static Material matPared, matPiso, matLosa, matEscalera, matBarandal, matAscensor, matMuroAscensor, matMarco;
     static Material matMadera, matBarroteTerraza, matPasamanosEscalera, matPuertaMadera, matPilar;
     static Material matFachadaBlanca, matMarcoRojo, matPortalGris, matTechoMetal, matCelosia;
-    static Material matVidrioVentana, matVidrioCorrediza;
+    static Material matVidrioVentana, matVidrioCorrediza, matSenalEmergencia, matEscombros;
 
     [MenuItem("Evacuaciones/Construir Edificio Completo (4 Pisos)")]
     public static void ConstruirConDialogo()
@@ -91,46 +93,59 @@ public static class ConstruirEdificioCompleto
         GameObject raiz = new GameObject("Edificio_4Pisos");
         Undo.RegisterCreatedObjectUndo(raiz, "Crear Edificio_4Pisos");
 
-        List<Fuego> todosLosFuegos = new List<Fuego>();
+        List<Fuego> fuegosIniciales = new List<Fuego>();
+        List<Fuego> fuegosPropagacion = new List<Fuego>();
         List<Light> todasLasLucesAlarma = new List<Light>();
+        List<Light> todasLasLucesNormales = new List<Light>();
+        List<SenalSalidaEmergencia> todasLasSenales = new List<SenalSalidaEmergencia>();
 
         // 1. Planta Baja (Nivel 0: Y = 0.00)
-        ConstruirPlantaBajaNivel(raiz.transform, todosLosFuegos, todasLasLucesAlarma);
+        SenalSalidaEmergencia senalPasilloBloqueable = ConstruirPlantaBajaNivel(
+            raiz.transform, fuegosIniciales, fuegosPropagacion, todasLasLucesAlarma, todasLasLucesNormales, todasLasSenales);
 
         // 2. Primer Piso (Nivel 1: Y = 3.70) - Terraza cubierta + Aulas 101..107 + Ascensores
-        ConstruirSegundoPisoNivel(raiz.transform, todosLosFuegos, todasLasLucesAlarma);
+        ConstruirSegundoPisoNivel(
+            raiz.transform, fuegosIniciales, fuegosPropagacion, todasLasLucesAlarma, todasLasLucesNormales, todasLasSenales);
 
         // 3. Segundo Piso (Nivel 2: Y = 7.40) - Aulas 201..209 + Ascensores
-        ConstruirPisoSuperior(raiz.transform, "Segundo_Piso", 2, 200, true, false, todosLosFuegos, todasLasLucesAlarma);
+        ConstruirPisoSuperior(raiz.transform, "Segundo_Piso", 2, 200, true, false,
+            fuegosIniciales, fuegosPropagacion, todasLasLucesAlarma, todasLasLucesNormales, todasLasSenales);
 
         // 4. Tercer Piso (Nivel 3: Y = 11.10) - Aulas 301..309 + Ascensores (igual a pisos 1 y 2)
-        ConstruirPisoSuperior(raiz.transform, "Tercer_Piso", 3, 300, true, false, todosLosFuegos, todasLasLucesAlarma);
+        ConstruirPisoSuperior(raiz.transform, "Tercer_Piso", 3, 300, true, false,
+            fuegosIniciales, fuegosPropagacion, todasLasLucesAlarma, todasLasLucesNormales, todasLasSenales);
 
         // 5. Cuarto Piso (Nivel 4: Y = 14.80) - Laboratorios 41..47 + Salón Auditorio + Ascensores
-        ConstruirPisoSuperior(raiz.transform, "Cuarto_Piso", 4, 40, false, true, todosLosFuegos, todasLasLucesAlarma);
+        ConstruirPisoSuperior(raiz.transform, "Cuarto_Piso", 4, 40, false, true,
+            fuegosIniciales, fuegosPropagacion, todasLasLucesAlarma, todasLasLucesNormales, todasLasSenales);
 
         // 6. Fachada Exterior Arquitectónica para Planta Baja + 4 Pisos (5 niveles = 18.50m)
         ConstruirFachadaYTecho(raiz.transform, 5);
 
-        // 7. Zona de Encuentro exterior, 24 Personas con NavMesh y horneado del NavMeshSurface
+        // 7. Extintores recogibles, Propagador de incendio y Ruta Bloqueada con NavMeshObstacle (carve)
+        CrearExtintoresEdificio(raiz.transform);
+        PropagadorIncendio propagador = CrearPropagadorIncendio(raiz.transform, fuegosPropagacion);
+        RutaBloqueada rutaBloqueada = CrearRutaBloqueadaPasilloEste(raiz.transform, senalPasilloBloqueable);
+
+        // 8. Zona de Encuentro exterior, 24 Personas con NavMesh y horneado del NavMeshSurface
         Transform puntoEncuentro = PobladorPersonas.CrearZonaEncuentro(raiz.transform, matPiso);
         ControladorPrimeraPersona jugadorComp = Object.FindAnyObjectByType<ControladorPrimeraPersona>();
         List<PersonaEvacuando> personas = PobladorPersonas.PoblarPersonas(raiz.transform, puntoEncuentro, jugadorComp != null ? jugadorComp.transform : null);
         NavMeshSurface navSurface = PobladorPersonas.ConfigurarYHornearNavMesh(raiz.transform);
 
-        // 8. Conectar sistema de emergencia, jugador y límites para los 5 niveles
-        ConectarSistemaEmergencia(todosLosFuegos, todasLasLucesAlarma, personas);
+        // 9. Conectar sistema de emergencia, jugador y límites para los 5 niveles
+        ConectarSistemaEmergencia(fuegosIniciales, todasLasLucesAlarma, todasLasLucesNormales, personas, todasLasSenales, propagador, rutaBloqueada);
         UbicarJugadorYLimites();
 
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
         Selection.activeGameObject = raiz;
 
-        Debug.Log($"[Evacuaciones] Edificio completo (PB + 4 pisos = 5 niveles, 82m x 21m) con {personas.Count} personas NavMesh, {todosLosFuegos.Count} fuegos y {todasLasLucesAlarma.Count} luces de alarma (NavMesh={(navSurface != null && navSurface.navMeshData != null ? "OK" : "NULL")}).");
+        Debug.Log($"[Evacuaciones] Edificio completo (PB + 4 pisos = 5 niveles, 82m x 21m) con {personas.Count} personas NavMesh, {fuegosIniciales.Count} fuegos iniciales, {fuegosPropagacion.Count} fuegos de propagación, {todasLasSenales.Count} señales Shader Graph, {todasLasLucesNormales.Count} luces normales (corte en alarma) y {todasLasLucesAlarma.Count} luces de emergencia (NavMesh={(navSurface != null && navSurface.navMeshData != null ? "OK" : "NULL")}).");
         if (mostrarDialogo)
         {
             EditorUtility.DisplayDialog(
-                "Edificio Completo Listo (PB + 4 Pisos + 24 Personas)",
-                $"Se construyó el edificio completo con {personas.Count} personas con NavMesh (patrulla previa, velocidades/rutas variadas y personas por guiar), Punto de Encuentro exterior y {todosLosFuegos.Count} focos de fuego.",
+                "Edificio Completo Listo (PB + 4 Pisos + Emergencia Completa)",
+                $"Se construyó el edificio completo con {personas.Count} personas con NavMesh, extintores recogibles, propagación del fuego/humo, ruta bloqueada con NavMeshObstacle (carve), {todasLasSenales.Count} señales con Shader Graph y corte de luces normales.",
                 "Entendido");
         }
     }
@@ -140,6 +155,30 @@ public static class ConstruirEdificioCompleto
         var escena = EditorSceneManager.OpenScene("Assets/Scenes/Escenario.unity", OpenSceneMode.Single);
         EjecutarConstruccion(false);
         EditorSceneManager.SaveScene(escena);
+
+        // Verificar Shader Graph de señales de emergencia
+        Material matSenal = AssetDatabase.LoadAssetAtPath<Material>(RutaMatSenal);
+        string shaderName = matSenal != null && matSenal.shader != null ? matSenal.shader.name : "NULL";
+        bool shaderOk = matSenal != null && matSenal.shader != null
+            && !shaderName.Contains("Error") && matSenal.HasProperty("_Estado");
+        Debug.Log($"[ShaderCheck] mat={(matSenal != null ? "OK" : "NULL")} shader='{shaderName}' hasEstado={shaderOk}");
+
+        // Verificar componentes de las 4 nuevas implementaciones
+        var extintores = Object.FindObjectsByType<ExtintorRecogible>();
+        var ctrlExt = Object.FindAnyObjectByType<ControladorExtintor>();
+        var prop = Object.FindAnyObjectByType<PropagadorIncendio>();
+        var bloq = Object.FindAnyObjectByType<RutaBloqueada>();
+        var obst = bloq != null ? bloq.GetComponent<NavMeshObstacle>() : null;
+        var senales = Object.FindObjectsByType<SenalSalidaEmergencia>();
+        var lucesAlarma = Object.FindAnyObjectByType<LucesAlarma>();
+        int numLucesNormales = 0;
+        if (lucesAlarma != null)
+        {
+            var so = new SerializedObject(lucesAlarma);
+            var pNorm = so.FindProperty("lucesNormales");
+            if (pNorm != null) numLucesNormales = pNorm.arraySize;
+        }
+        Debug.Log($"[FeatureCheck] extintores={extintores.Length} ctrlExtintor={(ctrlExt != null)} propagador={(prop != null)} rutaBloqueada={(bloq != null)} obstacleCarve={(obst != null && obst.carving)} senales={senales.Length} lucesNormales={numLucesNormales}");
 
         GameObject pe = GameObject.Find("Edificio_4Pisos/PuntoEncuentro");
         Vector3 destino = pe != null ? pe.transform.position : new Vector3(38f, 0f, -6.5f);
@@ -152,7 +191,8 @@ public static class ConstruirEdificioCompleto
             new Vector3(40.9f, 7.4f, 13.0f),   // Segundo Piso
             new Vector3(40.9f, 11.1f, 13.2f),  // Tercer Piso
             new Vector3(17.2f, 14.8f, 10.5f),  // Cuarto Piso (Auditorio)
-            new Vector3(44.7f, 14.8f, 13.2f)   // Cuarto Piso (Lab 43)
+            new Vector3(44.7f, 14.8f, 13.2f),  // Cuarto Piso (Lab 43)
+            new Vector3(22.0f, 0.0f, 4.0f)     // Desvío Oeste alrededor de ascensores
         };
 
         for (int i = 0; i < origenes.Length; i++)
@@ -191,12 +231,49 @@ public static class ConstruirEdificioCompleto
 
         matVidrioVentana = ObtenerOCrearMaterialVidrio("Mat_Vidrio_Ventana", new Color(0.40f, 0.58f, 0.74f, 0.46f));
         matVidrioCorrediza = ObtenerOCrearMaterialVidrio("Mat_Vidrio_PuertaCorrediza", new Color(0.45f, 0.78f, 0.96f, 0.48f));
+        matEscombros = ObtenerOCrearMaterial("Mat_Escombros", new Color(0.36f, 0.34f, 0.32f), 0.05f, 0.15f);
+        matSenalEmergencia = ObtenerOCrearMaterialSenalEmergencia();
+    }
+
+    static Material ObtenerOCrearMaterialSenalEmergencia()
+    {
+        AsegurarCarpetaMateriales();
+        Shader sh = AssetDatabase.LoadAssetAtPath<Shader>(RutaShaderSenal)
+                    ?? Shader.Find("Shader Graphs/SG_SenalEmergencia")
+                    ?? Shader.Find("Universal Render Pipeline/Unlit");
+
+        Material mat = AssetDatabase.LoadAssetAtPath<Material>(RutaMatSenal);
+        if (mat == null)
+        {
+            mat = new Material(sh);
+            AssetDatabase.CreateAsset(mat, RutaMatSenal);
+        }
+        else if (sh != null && mat.shader != sh)
+        {
+            mat.shader = sh;
+            EditorUtility.SetDirty(mat);
+        }
+
+        if (mat.HasProperty("_ColorNormal")) mat.SetColor("_ColorNormal", new Color(0.05f, 0.85f, 0.25f, 1f));
+        if (mat.HasProperty("_ColorEmergencia")) mat.SetColor("_ColorEmergencia", new Color(1.0f, 0.72f, 0.05f, 1f));
+        if (mat.HasProperty("_ColorBloqueada")) mat.SetColor("_ColorBloqueada", new Color(1.0f, 0.08f, 0.05f, 1f));
+        if (mat.HasProperty("_Estado")) mat.SetFloat("_Estado", 0f);
+        if (mat.HasProperty("_VelocidadParpadeo")) mat.SetFloat("_VelocidadParpadeo", 4.5f);
+        if (mat.HasProperty("_IntensidadEmision")) mat.SetFloat("_IntensidadEmision", 1.5f);
+        EditorUtility.SetDirty(mat);
+        return mat;
     }
 
     // =========================================================================
     // NIVEL 0: PLANTA BAJA (Y = 0.00, 82m x 21m)
     // =========================================================================
-    static void ConstruirPlantaBajaNivel(Transform raiz, List<Fuego> fuegos, List<Light> lucesAlarma)
+    static SenalSalidaEmergencia ConstruirPlantaBajaNivel(
+        Transform raiz,
+        List<Fuego> fuegosIniciales,
+        List<Fuego> fuegosPropagacion,
+        List<Light> lucesAlarma,
+        List<Light> lucesNormales,
+        List<SenalSalidaEmergencia> senales)
     {
         GameObject nivel = CrearGrupo("Planta_Baja", raiz, Vector3.zero);
         GameObject estructura = CrearGrupo("Estructura", nivel.transform);
@@ -309,27 +386,47 @@ public static class ConstruirEdificioCompleto
         CrearEtiqueta("Label_Quiosco", etiquetas.transform, "QUIOSCO", new Vector3(68.9f, 2.8f, 10.6f), 0f);
         CrearEtiqueta("Label_Bano_PB", etiquetas.transform, "BAÑO", new Vector3(79.1f, 2.8f, 17.4f), 0f);
 
-        // Emergencia Planta Baja
-        Vector3[] posFuegos =
+        // Emergencia Planta Baja: fuegos pequeños (apagables con extintor), grandes (obligan a evacuar) y de propagación
+        AgregarFuegosConfigurados(emergencia.transform, "PB_Peq", new[]
         {
-            new Vector3(56.0f, 0f, 16.4f), new Vector3(41.6f, 0f, 16.8f),
-            new Vector3(64.4f, 0f, 9.8f), new Vector3(35.0f, 0f, 11.8f),
-            new Vector3(73.5f, 0f, 12.2f), new Vector3(10.5f, 0f, 8.6f)
-        };
-        AgregarFuegos(emergencia.transform, "PB", posFuegos, fuegos);
+            new Vector3(25.2f, 0f, 10.6f), // Frente al jugador para probar el extintor
+            new Vector3(35.0f, 0f, 11.8f),
+            new Vector3(10.5f, 0f, 8.6f)
+        }, fuegosIniciales, false, 0.72f, 1.35f);
+
+        AgregarFuegosConfigurados(emergencia.transform, "PB_Grande", new[]
+        {
+            new Vector3(56.0f, 0f, 16.4f),
+            new Vector3(41.6f, 0f, 16.8f)
+        }, fuegosIniciales, true, 1.45f, 2.25f);
+
+        AgregarFuegosConfigurados(emergencia.transform, "PB_Prop", new[]
+        {
+            new Vector3(64.4f, 0f, 9.8f),
+            new Vector3(73.5f, 0f, 12.2f)
+        }, fuegosPropagacion, false, 0.8f, 1.55f);
 
         InstanciarPrefab(RutaPrefabAlarma, "Marcador_Alarma_PB_1", emergencia.transform, new Vector3(31.55f, 1.45f, 16.25f), Quaternion.identity);
         InstanciarPrefab(RutaPrefabAlarma, "Marcador_Alarma_PB_2", emergencia.transform, new Vector3(51.2f, 1.45f, 7.25f), Quaternion.identity);
-        InstanciarPrefab(RutaPrefabSalida, "Marcador_Salida_PB_Sur", emergencia.transform, new Vector3(34.0f, AlturaLibre - 0.2f, 0.25f), Quaternion.identity);
-        InstanciarPrefab(RutaPrefabSalida, "Marcador_Salida_PB_Escaleras", emergencia.transform, new Vector3(28.2f, AlturaLibre - 0.2f, 13.9f), Quaternion.identity);
 
-        AgregarLucesNivel(nivel.transform, emergencia.transform, "PB", lucesAlarma);
+        CrearSenalSalida("Marcador_Salida_PB_Sur", emergencia.transform, new Vector3(22.0f, AlturaLibre - 0.28f, 0.25f), Quaternion.identity, senales);
+        SenalSalidaEmergencia senalPasilloEste = CrearSenalSalida("Marcador_Salida_PB_PasilloEste", emergencia.transform, new Vector3(35.4f, AlturaLibre - 0.28f, 9.8f), Quaternion.identity, senales);
+        CrearSenalSalida("Marcador_Salida_PB_Escaleras", emergencia.transform, new Vector3(28.2f, AlturaLibre - 0.28f, 13.9f), Quaternion.identity, senales);
+
+        AgregarLucesNivel(nivel.transform, emergencia.transform, "PB", lucesAlarma, lucesNormales);
+        return senalPasilloEste;
     }
 
     // =========================================================================
     // NIVEL 1: SEGUNDO PISO (Y = 3.70) - TERRAZA CUBIERTA + AULAS + ASCENSORES
     // =========================================================================
-    static void ConstruirSegundoPisoNivel(Transform raiz, List<Fuego> fuegos, List<Light> lucesAlarma)
+    static void ConstruirSegundoPisoNivel(
+        Transform raiz,
+        List<Fuego> fuegosIniciales,
+        List<Fuego> fuegosPropagacion,
+        List<Light> lucesAlarma,
+        List<Light> lucesNormales,
+        List<SenalSalidaEmergencia> senales)
     {
         GameObject nivel = CrearGrupo("Primer_Piso", raiz, new Vector3(0f, PasoPiso, 0f));
         GameObject estructura = CrearGrupo("Estructura", nivel.transform);
@@ -363,23 +460,42 @@ public static class ConstruirEdificioCompleto
 
         CrearEtiqueta("Label_Terraza", etiquetas.transform, "TERRAZA / AZOTEA", new Vector3(9.5f, 2.8f, 10.5f), 0f);
 
-        Vector3[] posFuegos =
+        AgregarFuegosConfigurados(emergencia.transform, "P1_Peq", new[]
         {
-            new Vector3(48.5f, 0f, 15.0f), new Vector3(62.0f, 0f, 4.5f),
-            new Vector3(71.0f, 0f, 12.6f), new Vector3(38.0f, 0f, 9.4f)
-        };
-        AgregarFuegos(emergencia.transform, "P2", posFuegos, fuegos);
-        InstanciarPrefab(RutaPrefabAlarma, "Marcador_Alarma_P2", emergencia.transform, new Vector3(31.55f, 1.45f, 11.25f), Quaternion.identity);
-        InstanciarPrefab(RutaPrefabSalida, "Marcador_Salida_P2_Esc", emergencia.transform, new Vector3(28.2f, 2.75f, 11.4f), Quaternion.identity);
-        InstanciarPrefab(RutaPrefabSalida, "Marcador_Salida_P2_Terraza", emergencia.transform, new Vector3(23.5f, 3.25f, 10.6f), Quaternion.Euler(0f, 90f, 0f));
+            new Vector3(38.0f, 0f, 9.4f)
+        }, fuegosIniciales, false, 0.72f, 1.35f);
+        AgregarFuegosConfigurados(emergencia.transform, "P1_Grande", new[]
+        {
+            new Vector3(48.5f, 0f, 15.0f)
+        }, fuegosIniciales, true, 1.45f, 2.2f);
+        AgregarFuegosConfigurados(emergencia.transform, "P1_Prop", new[]
+        {
+            new Vector3(62.0f, 0f, 4.5f),
+            new Vector3(71.0f, 0f, 12.6f)
+        }, fuegosPropagacion, false, 0.8f, 1.55f);
 
-        AgregarLucesNivel(nivel.transform, emergencia.transform, "P2", lucesAlarma);
+        InstanciarPrefab(RutaPrefabAlarma, "Marcador_Alarma_P1", emergencia.transform, new Vector3(31.55f, 1.45f, 11.25f), Quaternion.identity);
+        CrearSenalSalida("Marcador_Salida_P1_Esc", emergencia.transform, new Vector3(28.2f, 2.75f, 11.4f), Quaternion.identity, senales);
+        CrearSenalSalida("Marcador_Salida_P1_Terraza", emergencia.transform, new Vector3(23.5f, 3.15f, 10.6f), Quaternion.Euler(0f, 90f, 0f), senales);
+
+        AgregarLucesNivel(nivel.transform, emergencia.transform, "P1", lucesAlarma, lucesNormales);
     }
 
     // =========================================================================
-    // NIVELES 2 Y 3: TERCER PISO (Y = 7.40) Y CUARTO PISO (Y = 11.10)
+    // NIVELES 2, 3 Y 4: SEGUNDO, TERCER Y CUARTO PISO
     // =========================================================================
-    static void ConstruirPisoSuperior(Transform raiz, string nombreNivel, int indicePiso, int baseAula, bool tieneEscaleraArriba, bool esCuartoPisoLabsYAuditorio, List<Fuego> fuegos, List<Light> lucesAlarma)
+    static void ConstruirPisoSuperior(
+        Transform raiz,
+        string nombreNivel,
+        int indicePiso,
+        int baseAula,
+        bool tieneEscaleraArriba,
+        bool esCuartoPisoLabsYAuditorio,
+        List<Fuego> fuegosIniciales,
+        List<Fuego> fuegosPropagacion,
+        List<Light> lucesAlarma,
+        List<Light> lucesNormales,
+        List<SenalSalidaEmergencia> senales)
     {
         GameObject nivel = CrearGrupo(nombreNivel, raiz, new Vector3(0f, indicePiso * PasoPiso, 0f));
         GameObject estructura = CrearGrupo("Estructura", nivel.transform);
@@ -435,17 +551,23 @@ public static class ConstruirEdificioCompleto
         }
 
         string tag = $"P{indicePiso}";
-        Vector3[] posFuegos =
+        AgregarFuegosConfigurados(emergencia.transform, $"{tag}_Peq", new[]
         {
-            new Vector3(48.5f, 0f, 9.4f),
-            new Vector3(12.0f, 0f, 15.5f),
+            new Vector3(48.5f, 0f, 9.4f)
+        }, fuegosIniciales, false, 0.72f, 1.35f);
+        AgregarFuegosConfigurados(emergencia.transform, $"{tag}_Grande", new[]
+        {
             new Vector3(62.0f, 0f, 4.2f)
-        };
-        AgregarFuegos(emergencia.transform, tag, posFuegos, fuegos);
-        InstanciarPrefab(RutaPrefabAlarma, $"Marcador_Alarma_{tag}", emergencia.transform, new Vector3(31.55f, 1.45f, 11.25f), Quaternion.identity);
-        InstanciarPrefab(RutaPrefabSalida, $"Marcador_Salida_{tag}_Esc", emergencia.transform, new Vector3(28.2f, 2.75f, 11.4f), Quaternion.identity);
+        }, fuegosIniciales, true, 1.45f, 2.2f);
+        AgregarFuegosConfigurados(emergencia.transform, $"{tag}_Prop", new[]
+        {
+            new Vector3(12.0f, 0f, 15.5f)
+        }, fuegosPropagacion, indicePiso >= 3, indicePiso >= 3 ? 1.35f : 0.8f, indicePiso >= 3 ? 2.1f : 1.55f);
 
-        AgregarLucesNivel(nivel.transform, emergencia.transform, tag, lucesAlarma);
+        InstanciarPrefab(RutaPrefabAlarma, $"Marcador_Alarma_{tag}", emergencia.transform, new Vector3(31.55f, 1.45f, 11.25f), Quaternion.identity);
+        CrearSenalSalida($"Marcador_Salida_{tag}_Esc", emergencia.transform, new Vector3(28.2f, 2.75f, 11.4f), Quaternion.identity, senales);
+
+        AgregarLucesNivel(nivel.transform, emergencia.transform, tag, lucesAlarma, lucesNormales);
     }
 
     // =========================================================================
@@ -785,16 +907,228 @@ public static class ConstruirEdificioCompleto
         CrearCaja(nombre + "_NorteEste", grupo.transform, new Vector3((EscXMax + xMax) * 0.5f, yCentro, (EscZMin + FondoTotal) * 0.5f), new Vector3(xMax - EscXMax, GrosorLosa, FondoTotal - EscZMin), mat);
     }
 
-    static void AgregarFuegos(Transform padre, string prefijo, Vector3[] posiciones, List<Fuego> destino)
+    static void AgregarFuegosConfigurados(Transform padre, string prefijo, Vector3[] posiciones, List<Fuego> destino, bool esGrande, float escalaIni, float escalaMax)
     {
         for (int i = 0; i < posiciones.Length; i++)
         {
             GameObject go = InstanciarPrefab(RutaPrefabFuego, $"Fuego_{prefijo}_{i + 1}", padre, posiciones[i], Quaternion.identity);
-            if (go != null && go.TryGetComponent<Fuego>(out var comp)) destino.Add(comp);
+            if (go != null && go.TryGetComponent<Fuego>(out var comp))
+            {
+                SerializedObject so = new SerializedObject(comp);
+                var pGrande = so.FindProperty("esFuegoGrande");
+                var pCrece = so.FindProperty("creceConElTiempo");
+                var pIni = so.FindProperty("escalaInicial");
+                var pMax = so.FindProperty("escalaMaxima");
+                if (pGrande != null) pGrande.boolValue = esGrande;
+                if (pCrece != null) pCrece.boolValue = true;
+                if (pIni != null) pIni.floatValue = escalaIni;
+                if (pMax != null) pMax.floatValue = escalaMax;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                destino.Add(comp);
+            }
         }
     }
 
-    static void AgregarLucesNivel(Transform padreNivel, Transform padreEmergencia, string prefijo, List<Light> lucesAlarma)
+    static SenalSalidaEmergencia CrearSenalSalida(string nombre, Transform padre, Vector3 pos, Quaternion rot, List<SenalSalidaEmergencia> listaSenales)
+    {
+        GameObject go = InstanciarPrefab(RutaPrefabSalida, nombre, padre, pos, rot);
+        if (go == null)
+        {
+            go = CrearGrupo(nombre, padre, pos);
+            go.transform.localRotation = rot;
+        }
+
+        // Caja luminosa frontal con material de Shader Graph (SG_SenalEmergencia)
+        GameObject panel = CrearCaja("Panel_Luminoso_SG", go.transform, new Vector3(0f, 0f, 0f), new Vector3(0.95f, 0.36f, 0.14f), matSenalEmergencia);
+        if (panel.TryGetComponent<Collider>(out var colPanel)) Object.DestroyImmediate(colPanel);
+
+        // Aplicar material Shader Graph también a cualquier renderer del prefab base
+        List<Renderer> renderers = new List<Renderer>();
+        foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
+        {
+            if (r is ParticleSystemRenderer || r.GetComponent<TextMeshPro>() != null) continue;
+            r.sharedMaterial = matSenalEmergencia;
+            renderers.Add(r);
+        }
+
+        // Etiqueta frontal y trasera de la señal
+        GameObject txtGo = new GameObject("Texto_Salida");
+        txtGo.transform.SetParent(go.transform, false);
+        txtGo.transform.localPosition = new Vector3(0f, 0f, -0.09f);
+        TextMeshPro tmp = txtGo.AddComponent<TextMeshPro>();
+        tmp.text = "SALIDA";
+        tmp.fontSize = 2.2f;
+        tmp.fontStyle = FontStyles.Bold;
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.color = Color.white;
+        tmp.rectTransform.sizeDelta = new Vector2(1.4f, 0.45f);
+
+        // Luz auxiliar de emergencia de la señal (permanece encendida al cortarse la luz normal)
+        Light luzSenal = CrearLuz("Luz_Senal", go.transform, new Vector3(0f, -0.25f, 0f), new Color(0.15f, 0.9f, 0.3f), 0.7f, 6.5f, true);
+
+        SenalSalidaEmergencia comp = go.GetComponent<SenalSalidaEmergencia>();
+        if (comp == null) comp = go.AddComponent<SenalSalidaEmergencia>();
+
+        SerializedObject so = new SerializedObject(comp);
+        var pRends = so.FindProperty("renderersSenal");
+        if (pRends != null)
+        {
+            pRends.arraySize = renderers.Count;
+            for (int i = 0; i < renderers.Count; i++)
+                pRends.GetArrayElementAtIndex(i).objectReferenceValue = renderers[i];
+        }
+        var pLuz = so.FindProperty("luzSenal");
+        if (pLuz != null) pLuz.objectReferenceValue = luzSenal;
+        var pTxt = so.FindProperty("etiquetaTexto");
+        if (pTxt != null) pTxt.objectReferenceValue = tmp;
+        so.ApplyModifiedPropertiesWithoutUndo();
+
+        listaSenales.Add(comp);
+        return comp;
+    }
+
+    static void CrearExtintoresEdificio(Transform raiz)
+    {
+        GameObject grupo = CrearGrupo("Extintores_Edificio", raiz);
+        NavMeshModifier mod = grupo.AddComponent<NavMeshModifier>();
+        mod.ignoreFromBuild = true;
+        mod.applyToChildren = true;
+
+        Material matRojoExt = ObtenerOCrearMaterial("Mat_Extintor_Rojo", new Color(0.84f, 0.10f, 0.08f), 0.25f, 0.65f);
+        Material matNegroExt = ObtenerOCrearMaterial("Mat_Extintor_Negro", new Color(0.12f, 0.12f, 0.14f), 0.1f, 0.4f);
+
+        Vector3[] posiciones =
+        {
+            new Vector3(23.8f, 0f, 11.6f),           // Planta Baja junto al inicio del jugador
+            new Vector3(45.2f, 0f, 6.4f),            // Planta Baja entrada Biblioteca
+            new Vector3(32.4f, PasoPiso, 10.6f),     // Primer Piso junto a escaleras
+            new Vector3(32.4f, PasoPiso * 2, 10.6f), // Segundo Piso junto a escaleras
+            new Vector3(32.4f, PasoPiso * 4, 10.6f)  // Cuarto Piso junto a escaleras / labs
+        };
+
+        for (int i = 0; i < posiciones.Length; i++)
+        {
+            GameObject ext = CrearGrupo($"Extintor_{i + 1}", grupo.transform, posiciones[i]);
+
+            GameObject tanque = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            tanque.name = "Tanque";
+            tanque.transform.SetParent(ext.transform, false);
+            tanque.transform.localPosition = new Vector3(0f, 0.36f, 0f);
+            tanque.transform.localScale = new Vector3(0.24f, 0.34f, 0.24f);
+            tanque.GetComponent<Renderer>().sharedMaterial = matRojoExt;
+            if (tanque.TryGetComponent<Collider>(out var c1)) Object.DestroyImmediate(c1);
+
+            GameObject boq = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            boq.name = "Boquilla";
+            boq.transform.SetParent(ext.transform, false);
+            boq.transform.localPosition = new Vector3(0.08f, 0.72f, 0f);
+            boq.transform.localRotation = Quaternion.Euler(0f, 0f, -55f);
+            boq.transform.localScale = new Vector3(0.06f, 0.16f, 0.06f);
+            boq.GetComponent<Renderer>().sharedMaterial = matNegroExt;
+            if (boq.TryGetComponent<Collider>(out var c2)) Object.DestroyImmediate(c2);
+
+            GameObject lblGo = new GameObject("Etiqueta_Extintor");
+            lblGo.transform.SetParent(ext.transform, false);
+            lblGo.transform.localPosition = new Vector3(0f, 1.18f, 0f);
+            TextMeshPro tmp = lblGo.AddComponent<TextMeshPro>();
+            tmp.text = "EXTINTOR [E]";
+            tmp.fontSize = 2.4f;
+            tmp.fontStyle = FontStyles.Bold;
+            tmp.alignment = TextAlignmentOptions.Center;
+            tmp.color = new Color(1f, 0.35f, 0.25f);
+            tmp.rectTransform.sizeDelta = new Vector2(2.6f, 0.6f);
+
+            ExtintorRecogible comp = ext.AddComponent<ExtintorRecogible>();
+            SerializedObject so = new SerializedObject(comp);
+            var pEtiq = so.FindProperty("etiqueta");
+            if (pEtiq != null) pEtiq.objectReferenceValue = tmp;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+
+    static PropagadorIncendio CrearPropagadorIncendio(Transform raiz, List<Fuego> focosPropagacion)
+    {
+        GameObject go = CrearGrupo("Propagacion_Incendio", raiz);
+        PropagadorIncendio prop = go.AddComponent<PropagadorIncendio>();
+
+        SerializedObject so = new SerializedObject(prop);
+        var pFocos = so.FindProperty("focosPropagacion");
+        if (pFocos != null)
+        {
+            pFocos.arraySize = focosPropagacion.Count;
+            for (int i = 0; i < focosPropagacion.Count; i++)
+                pFocos.GetArrayElementAtIndex(i).objectReferenceValue = focosPropagacion[i];
+        }
+        var pRet = so.FindProperty("retardoInicial");
+        if (pRet != null) pRet.floatValue = 6f;
+        var pInt = so.FindProperty("intervaloEntreFocos");
+        if (pInt != null) pInt.floatValue = 7f;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        return prop;
+    }
+
+    static RutaBloqueada CrearRutaBloqueadaPasilloEste(Transform raiz, SenalSalidaEmergencia senalAsociada)
+    {
+        // Bloquea el pasillo Este entre los ascensores (X=33.6) y SalaAux (X=37.2) en Planta Baja.
+        // Antes del derrumbe el paso está abierto en el NavMesh; a los 9s se activa NavMeshObstacle (carving)
+        // obligando a las personas a recalcular la ruta por el lado Oeste de los ascensores (X < 25.4).
+        GameObject go = CrearGrupo("Bloqueo_Ruta_PasilloEste", raiz, new Vector3(35.4f, 0f, 7.6f));
+        NavMeshModifier mod = go.AddComponent<NavMeshModifier>();
+        mod.ignoreFromBuild = true;
+        mod.applyToChildren = true;
+
+        NavMeshObstacle obst = go.AddComponent<NavMeshObstacle>();
+        obst.shape = NavMeshObstacleShape.Box;
+        obst.center = new Vector3(0f, 1.5f, 0f);
+        obst.size = new Vector3(3.8f, 3.0f, 2.8f);
+        obst.carving = true;
+        obst.carveOnlyStationary = false;
+        obst.enabled = false;
+
+        GameObject escombros = CrearGrupo("Visual_Derrumbe", go.transform);
+        CrearCaja("Bloque_Derrumbe_1", escombros.transform, new Vector3(-0.75f, 0.55f, 0.25f), new Vector3(1.5f, 1.1f, 1.3f), matEscombros).transform.localRotation = Quaternion.Euler(4f, 14f, -8f);
+        CrearCaja("Bloque_Derrumbe_2", escombros.transform, new Vector3(0.85f, 0.48f, -0.2f), new Vector3(1.4f, 0.96f, 1.4f), matEscombros).transform.localRotation = Quaternion.Euler(-6f, -18f, 7f);
+        CrearCaja("Viga_Caida", escombros.transform, new Vector3(0f, 1.28f, 0f), new Vector3(3.45f, 0.36f, 0.48f), matPortalGris).transform.localRotation = Quaternion.Euler(0f, 8f, -11f);
+        CrearCaja("Bloque_Derrumbe_3", escombros.transform, new Vector3(0.1f, 0.42f, 0.65f), new Vector3(1.2f, 0.85f, 0.9f), matEscombros).transform.localRotation = Quaternion.Euler(10f, 26f, 5f);
+
+        GameObject fuegoGo = InstanciarPrefab(RutaPrefabFuego, "Fuego_Bloqueo_PasilloEste", go.transform, new Vector3(0f, 0.2f, 0f), Quaternion.identity);
+        Fuego fuegoComp = null;
+        if (fuegoGo != null && fuegoGo.TryGetComponent<Fuego>(out fuegoComp))
+        {
+            SerializedObject soF = new SerializedObject(fuegoComp);
+            var pGr = soF.FindProperty("esFuegoGrande");
+            var pIn = soF.FindProperty("escalaInicial");
+            var pMx = soF.FindProperty("escalaMaxima");
+            if (pGr != null) pGr.boolValue = true;
+            if (pIn != null) pIn.floatValue = 1.6f;
+            if (pMx != null) pMx.floatValue = 2.3f;
+            soF.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        escombros.SetActive(false);
+
+        RutaBloqueada ruta = go.AddComponent<RutaBloqueada>();
+        SerializedObject so = new SerializedObject(ruta);
+        var pSeg = so.FindProperty("segundosHastaBloqueo");
+        if (pSeg != null) pSeg.floatValue = 9f;
+        var pObs = so.FindProperty("obstaculoNavMesh");
+        if (pObs != null) pObs.objectReferenceValue = obst;
+        var pVis = so.FindProperty("visualDerrumbe");
+        if (pVis != null) pVis.objectReferenceValue = escombros;
+        var pFue = so.FindProperty("fuegoBloqueo");
+        if (pFue != null) pFue.objectReferenceValue = fuegoComp;
+        var pSen = so.FindProperty("senalesAsociadas");
+        if (pSen != null && senalAsociada != null)
+        {
+            pSen.arraySize = 1;
+            pSen.GetArrayElementAtIndex(0).objectReferenceValue = senalAsociada;
+        }
+        so.ApplyModifiedPropertiesWithoutUndo();
+
+        return ruta;
+    }
+
+    static void AgregarLucesNivel(Transform padreNivel, Transform padreEmergencia, string prefijo, List<Light> lucesAlarma, List<Light> lucesNormales)
     {
         GameObject grupoLuz = CrearGrupo($"Iluminacion_{prefijo}", padreNivel);
         Vector3[] posAmb =
@@ -803,7 +1137,7 @@ public static class ConstruirEdificioCompleto
             new Vector3(48.0f, 3.1f, 9.5f), new Vector3(68.0f, 3.1f, 9.5f)
         };
         for (int i = 0; i < posAmb.Length; i++)
-            CrearLuz($"Luz_{prefijo}_{i + 1}", grupoLuz.transform, posAmb[i], new Color(1f, 0.96f, 0.88f), 1.4f, 20f, true);
+            lucesNormales.Add(CrearLuz($"Luz_{prefijo}_{i + 1}", grupoLuz.transform, posAmb[i], new Color(1f, 0.96f, 0.88f), 1.4f, 20f, true));
 
         Vector3[] posAlarma =
         {
@@ -813,7 +1147,14 @@ public static class ConstruirEdificioCompleto
             lucesAlarma.Add(CrearLuz($"LuzAlarma_{prefijo}_{i + 1}", padreEmergencia, posAlarma[i], Color.red, 0f, 20f, false));
     }
 
-    static void ConectarSistemaEmergencia(List<Fuego> nuevosFuegos, List<Light> nuevasLuces, List<PersonaEvacuando> personas)
+    static void ConectarSistemaEmergencia(
+        List<Fuego> fuegosIniciales,
+        List<Light> lucesEmergencia,
+        List<Light> lucesNormales,
+        List<PersonaEvacuando> personas,
+        List<SenalSalidaEmergencia> senales,
+        PropagadorIncendio propagador,
+        RutaBloqueada rutaBloqueada)
     {
         GameObject emergenciaRoot = GameObject.Find("Emergencia");
         if (emergenciaRoot != null)
@@ -826,18 +1167,25 @@ public static class ConstruirEdificioCompleto
         }
 
         LucesAlarma lucesAlarma = Object.FindAnyObjectByType<LucesAlarma>();
-        if (lucesAlarma != null && nuevasLuces.Count > 0)
+        if (lucesAlarma != null)
         {
             SerializedObject soLuces = new SerializedObject(lucesAlarma);
-            SerializedProperty prop = soLuces.FindProperty("luces");
-            if (prop != null)
+            SerializedProperty propEmer = soLuces.FindProperty("luces");
+            if (propEmer != null && lucesEmergencia.Count > 0)
             {
-                prop.arraySize = nuevasLuces.Count;
-                for (int i = 0; i < nuevasLuces.Count; i++)
-                    prop.GetArrayElementAtIndex(i).objectReferenceValue = nuevasLuces[i];
-                soLuces.ApplyModifiedProperties();
-                EditorUtility.SetDirty(lucesAlarma);
+                propEmer.arraySize = lucesEmergencia.Count;
+                for (int i = 0; i < lucesEmergencia.Count; i++)
+                    propEmer.GetArrayElementAtIndex(i).objectReferenceValue = lucesEmergencia[i];
             }
+            SerializedProperty propNorm = soLuces.FindProperty("lucesNormales");
+            if (propNorm != null && lucesNormales.Count > 0)
+            {
+                propNorm.arraySize = lucesNormales.Count;
+                for (int i = 0; i < lucesNormales.Count; i++)
+                    propNorm.GetArrayElementAtIndex(i).objectReferenceValue = lucesNormales[i];
+            }
+            soLuces.ApplyModifiedProperties();
+            EditorUtility.SetDirty(lucesAlarma);
         }
 
         GestorEmergencia gestor = Object.FindAnyObjectByType<GestorEmergencia>();
@@ -851,7 +1199,8 @@ public static class ConstruirEdificioCompleto
                 for (int i = calls.arraySize - 1; i >= 0; i--)
                 {
                     Object t = calls.GetArrayElementAtIndex(i).FindPropertyRelative("m_Target")?.objectReferenceValue;
-                    if (t == null || t is Fuego || t is PersonaEvacuando) calls.DeleteArrayElementAtIndex(i);
+                    if (t == null || t is Fuego || t is PersonaEvacuando || t is SenalSalidaEmergencia || t is PropagadorIncendio || t is RutaBloqueada)
+                        calls.DeleteArrayElementAtIndex(i);
                 }
                 soGestor.ApplyModifiedProperties();
             }
@@ -860,8 +1209,11 @@ public static class ConstruirEdificioCompleto
                 System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             if (field?.GetValue(gestor) is UnityEvent evento)
             {
-                foreach (Fuego f in nuevosFuegos) UnityEventTools.AddVoidPersistentListener(evento, f.Encender);
+                foreach (Fuego f in fuegosIniciales) UnityEventTools.AddVoidPersistentListener(evento, f.Encender);
                 foreach (PersonaEvacuando p in personas) UnityEventTools.AddVoidPersistentListener(evento, p.Evacuar);
+                foreach (SenalSalidaEmergencia s in senales) UnityEventTools.AddVoidPersistentListener(evento, s.ActivarEmergencia);
+                if (propagador != null) UnityEventTools.AddVoidPersistentListener(evento, propagador.IniciarPropagacion);
+                if (rutaBloqueada != null) UnityEventTools.AddVoidPersistentListener(evento, rutaBloqueada.ProgramarBloqueo);
                 EditorUtility.SetDirty(gestor);
             }
         }
@@ -875,6 +1227,11 @@ public static class ConstruirEdificioCompleto
             Undo.RecordObject(jugador.transform, "Ubicar Jugador");
             jugador.transform.position = new Vector3(22.5f, 0.05f, 9.5f);
             jugador.transform.rotation = Quaternion.Euler(0f, 55f, 0f);
+            if (jugador.GetComponent<ControladorExtintor>() == null)
+            {
+                jugador.gameObject.AddComponent<ControladorExtintor>();
+                EditorUtility.SetDirty(jugador.gameObject);
+            }
         }
 
         LimiteEscenario limite = Object.FindAnyObjectByType<LimiteEscenario>();

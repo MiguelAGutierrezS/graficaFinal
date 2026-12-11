@@ -63,6 +63,7 @@ public class PersonaEvacuando : MonoBehaviour
     float temporizadorEspera;
     float temporizadorDesorientado;
     float temporizadorSeguir;
+    float temporizadorRecalculo;
     Vector3 centroDesorientado;
     TextMeshPro etiquetaEstado;
     Transform camaraPrincipal;
@@ -161,6 +162,7 @@ public class PersonaEvacuando : MonoBehaviour
                 break;
 
             case EstadoPersona.EvacuandoRutaAlterna:
+                VerificarRecalculoPorObstaculo(puntosEvacuacionIntermedios[indiceRutaAlterna]);
                 if (HaLlegadoADestino())
                 {
                     indiceRutaAlterna++;
@@ -176,6 +178,10 @@ public class PersonaEvacuando : MonoBehaviour
                 break;
 
             case EstadoPersona.EvacuandoAPunto:
+                if (puntoEncuentro != null)
+                {
+                    VerificarRecalculoPorObstaculo(puntoEncuentro.position + offsetEncuentro);
+                }
                 if (HaLlegadoADestino())
                 {
                     estado = EstadoPersona.Llegado;
@@ -265,6 +271,41 @@ public class PersonaEvacuando : MonoBehaviour
         if (puntoEncuentro != null)
         {
             MoverHacia(puntoEncuentro.position + offsetEncuentro, 4.0f);
+        }
+    }
+
+    // Invocado cuando un NavMeshObstacle con carve bloquea una salida/pasillo durante la emergencia.
+    public void RecalcularRutaEvacuacion()
+    {
+        if (agente == null || !agente.isOnNavMesh) return;
+
+        if (estado == EstadoPersona.EvacuandoAPunto && puntoEncuentro != null)
+        {
+            MoverHacia(puntoEncuentro.position + offsetEncuentro, 4.0f);
+        }
+        else if (estado == EstadoPersona.EvacuandoRutaAlterna)
+        {
+            // Si el punto intermedio quedó bloqueado, pasa directo a recalcular hacia el punto de encuentro.
+            IniciarEvacuacionDirecta();
+        }
+    }
+
+    void VerificarRecalculoPorObstaculo(Vector3 destinoActual)
+    {
+        temporizadorRecalculo -= Time.deltaTime;
+        if (temporizadorRecalculo > 0f) return;
+        temporizadorRecalculo = 1.0f;
+
+        if (!agente.pathPending && (!agente.hasPath || agente.pathStatus != NavMeshPathStatus.PathComplete))
+        {
+            if (estado == EstadoPersona.EvacuandoRutaAlterna && puntoEncuentro != null)
+            {
+                IniciarEvacuacionDirecta();
+            }
+            else
+            {
+                MoverHacia(destinoActual, 4.0f);
+            }
         }
     }
 
