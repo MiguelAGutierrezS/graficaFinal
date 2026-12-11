@@ -3,8 +3,8 @@ using UnityEngine;
 public class HumoAmbiente : MonoBehaviour
 {
     [SerializeField] Color colorHumo = new Color(0.35f, 0.35f, 0.35f);
-    [SerializeField] float densidadMaxima = 0.06f;
-    [SerializeField] float segundosHastaMaximo = 30f;
+    [SerializeField] float densidadMaxima = 0.045f;
+    [SerializeField] float segundosHastaMaximo = 150f;
 
     bool activo;
 

@@ -14,10 +14,13 @@ public class SaludJugador : MonoBehaviour
     [SerializeField] float segundosEnLlamas = 2f;
 
     [Header("Daño por humo")]
-    [SerializeField] float danoHumoDePie = 4.8f;
-    [SerializeField] float danoHumoAgachado = 1.1f;
+    [SerializeField] float danoHumoDePie = 2.2f;
+    [SerializeField] float danoHumoAgachado = 0.5f;
     [SerializeField] float umbralIntensidadHumo = 0.12f;
     [SerializeField] float limiteExteriorZ = 0.2f;
+    [SerializeField] float alturaPiso = 3.7f;
+    // Multiplicador del daño del humo por nivel: PB, 1.º, 2.º, 3.º, 4.º
+    [SerializeField] float[] multiplicadorPorPiso = { 0f, 0.35f, 0.65f, 1f, 1.25f };
 
     [Header("Referencias")]
     [SerializeField] ControladorPrimeraPersona controlador;
@@ -74,11 +77,12 @@ public class SaludJugador : MonoBehaviour
         // Daño por inhalación de humo dentro del edificio: mucho menor si el jugador está agachado.
         bool enHumo = false;
         bool agachado = controlador != null && controlador.EstaAgachado;
-        if (humoAmbiente != null && humoAmbiente.IntensidadNormalizada >= umbralIntensidadHumo && transform.position.z > limiteExteriorZ)
+        float multPiso = MultiplicadorHumoPiso();
+        if (humoAmbiente != null && multPiso > 0f && humoAmbiente.IntensidadNormalizada >= umbralIntensidadHumo && transform.position.z > limiteExteriorZ)
         {
             enHumo = true;
             float factor = humoAmbiente.IntensidadNormalizada;
-            float danoHumo = (agachado ? danoHumoAgachado : danoHumoDePie) * factor;
+            float danoHumo = (agachado ? danoHumoAgachado : danoHumoDePie) * factor * multPiso;
             vida -= danoHumo * Time.deltaTime;
         }
 
@@ -93,6 +97,15 @@ public class SaludJugador : MonoBehaviour
         }
 
         MostrarQuemadura(ardiendo, enHumo && !agachado);
+    }
+
+    // Planta baja = 0 (sin daño); cada piso superior quita más vida que el anterior.
+    float MultiplicadorHumoPiso()
+    {
+        if (multiplicadorPorPiso == null || multiplicadorPorPiso.Length == 0) return 1f;
+        int piso = Mathf.Max(0, Mathf.FloorToInt((transform.position.y + 0.5f) / Mathf.Max(0.5f, alturaPiso)));
+        piso = Mathf.Min(piso, multiplicadorPorPiso.Length - 1);
+        return multiplicadorPorPiso[piso];
     }
 
     void ActualizarAvisoHumo(bool enHumo, bool agachado)

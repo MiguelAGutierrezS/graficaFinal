@@ -170,6 +170,8 @@ public static class ConstruirEdificioCompleto
         var bloq = Object.FindAnyObjectByType<RutaBloqueada>();
         var obst = bloq != null ? bloq.GetComponent<NavMeshObstacle>() : null;
         var senales = Object.FindObjectsByType<SenalSalidaEmergencia>();
+        var puertas = Object.FindObjectsByType<PuertaInteractiva>();
+        var ctrlPuertas = Object.FindAnyObjectByType<ControladorPuertas>();
         var lucesAlarma = Object.FindAnyObjectByType<LucesAlarma>();
         int numLucesNormales = 0;
         if (lucesAlarma != null)
@@ -178,9 +180,21 @@ public static class ConstruirEdificioCompleto
             var pNorm = so.FindProperty("lucesNormales");
             if (pNorm != null) numLucesNormales = pNorm.arraySize;
         }
-        Debug.Log($"[FeatureCheck] extintores={extintores.Length} ctrlExtintor={(ctrlExt != null)} propagador={(prop != null)} rutaBloqueada={(bloq != null)} obstacleCarve={(obst != null && obst.carving)} senales={senales.Length} lucesNormales={numLucesNormales}");
+        Debug.Log($"[FeatureCheck] extintores={extintores.Length} ctrlExtintor={(ctrlExt != null)} propagador={(prop != null)} rutaBloqueada={(bloq != null)} obstacleCarve={(obst != null && obst.carving)} senales={senales.Length} lucesNormales={numLucesNormales} puertas={puertas.Length} ctrlPuertas={(ctrlPuertas != null)}");
 
         GameObject pe = GameObject.Find("Edificio_4Pisos/PuntoEncuentro");
+        var modelosMc = Object.FindObjectsByType<AnimacionMinecraft>();
+        var saludJ = Object.FindAnyObjectByType<SaludJugador>();
+        var humoJ = Object.FindAnyObjectByType<HumoAmbiente>();
+        string multsTxt = "NULL";
+        if (saludJ != null)
+        {
+            var soM = new SerializedObject(saludJ).FindProperty("multiplicadorPorPiso");
+            multsTxt = "";
+            for (int i = 0; i < soM.arraySize; i++) multsTxt += soM.GetArrayElementAtIndex(i).floatValue + ",";
+        }
+        string humoTxt = humoJ != null ? new SerializedObject(humoJ).FindProperty("segundosHastaMaximo").floatValue + "s" : "NULL";
+        Debug.Log($"[MinecraftCheck] personasMinecraft={modelosMc.Length} multiplicadoresHumo={multsTxt} humoSegundos={humoTxt}");
         Vector3 destino = pe != null ? pe.transform.position : new Vector3(38f, 0f, -6.5f);
         NavMesh.SamplePosition(destino, out NavMeshHit hitDest, 3f, NavMesh.AllAreas);
 
@@ -302,7 +316,7 @@ public static class ConstruirEdificioCompleto
 
         // Cuarto Izquierdo (X: 6.4..19.0, Z: 13.0..21.0)
         CrearMuroVertical("Muro_CuartoIzq_Oeste", interiores.transform, 6.4f, 13.0f, FondoTotal, matPared);
-        CrearMuroHorizontalConPuerta("Muro_CuartoIzq_Sur", interiores.transform, 6.4f, 19.0f, 13.0f, 8.8f, 10.4f, matPared, matMarco, null, true);
+        CrearMuroHorizontalConPuerta("Muro_CuartoIzq_Sur", interiores.transform, 6.4f, 19.0f, 13.0f, 8.8f, 10.4f, matPared, matMarco, matPuertaMadera, true);
 
         // Sala Maestro (X: 19.0..25.0, Z: 13.0..21.0)
         CrearMuroVertical("Muro_SalaMaestro_Oeste", interiores.transform, 19.0f, 13.0f, FondoTotal, matPared);
@@ -314,7 +328,7 @@ public static class ConstruirEdificioCompleto
 
         // Cuarto de Llaves (X: 31.4..37.2, Z: 16.4..21.0)
         CrearMuroVertical("Muro_CuartoLlaves_Este", interiores.transform, 37.2f, 16.4f, FondoTotal, matPared);
-        CrearMuroHorizontalConPuerta("Muro_CuartoLlaves_Sur", interiores.transform, 31.4f, 37.2f, 16.4f, 33.6f, 35.0f, matPared, matMarco, null, true);
+        CrearMuroHorizontalConPuerta("Muro_CuartoLlaves_Sur", interiores.transform, 31.4f, 37.2f, 16.4f, 33.6f, 35.0f, matPared, matMarco, matPuertaMadera, true);
 
         // CI Sistemas (X: 37.2..46.0, Z: 15.0..21.0) y Sala Auxiliar (Z: 7.4..15.0)
         CrearMuroVerticalConPuerta("Muro_CISistemas_Oeste", interiores.transform, 37.2f, 15.0f, 16.4f, 15.1f, 16.25f, matPared, matMarco);
@@ -331,14 +345,14 @@ public static class ConstruirEdificioCompleto
         CrearMuroHorizontal("Muro_CIInfo_Sur", interiores.transform, 62.0f, 71.0f, 13.8f, matPared);
         CrearMuroVerticalConPuerta("Muro_CIInfo_Este", interiores.transform, 66.8f, 13.8f, FondoTotal, 18.2f, 19.6f, matPared, matMarco);
         CrearPuertaCorredizaVidrio("Muro_AnexoCIInfo_PuertaCorrediza", interiores.transform, 71.0f, 13.8f, FondoTotal, 15.4f, 18.8f, matPared, matMarco, matVidrioCorrediza);
-        CrearMuroHorizontalConPuerta("Muro_CIRedes_Sur", interiores.transform, 62.0f, 66.8f, 7.4f, 63.6f, 65.2f, matPared, matMarco, null, true);
+        CrearMuroHorizontalConPuerta("Muro_CIRedes_Sur", interiores.transform, 62.0f, 66.8f, 7.4f, 63.6f, 65.2f, matPared, matMarco, matPuertaMadera, true);
         CrearMuroVertical("Muro_CIRedes_Quiosco_Divisor", interiores.transform, 66.8f, 7.4f, 13.8f, matPared);
-        CrearMuroHorizontalConPuerta("Muro_Quiosco_Sur", interiores.transform, 66.8f, 71.0f, 7.4f, 68.2f, 69.7f, matPared, matMarco, null, true);
+        CrearMuroHorizontalConPuerta("Muro_Quiosco_Sur", interiores.transform, 66.8f, 71.0f, 7.4f, 68.2f, 69.7f, matPared, matMarco, matPuertaMadera, true);
         CrearMuroVertical("Muro_Quiosco_Este", interiores.transform, 71.0f, 7.4f, 13.8f, matPared);
 
         // Baño Planta Baja (X: 76.2..82.0, Z: 13.8..21.0)
         CrearMuroVertical("Muro_Bano_Oeste", interiores.transform, 76.2f, 13.8f, FondoTotal, matPared);
-        CrearMuroHorizontalConPuerta("Muro_Bano_Sur", interiores.transform, 76.2f, AnchoTotal, 13.8f, 78.3f, 79.8f, matPared, matMarco, null, true);
+        CrearMuroHorizontalConPuerta("Muro_Bano_Sur", interiores.transform, 76.2f, AnchoTotal, 13.8f, 78.3f, 79.8f, matPared, matMarco, matPuertaMadera, true);
 
         // Losa de Techo (suelo del 2do piso) con hueco exacto en escaleras
         CrearLosaConHuecoEscalera("Losa_Techo_Piso2", estructura.transform, AlturaLibre, 0f, AnchoTotal, matLosa);
@@ -1232,6 +1246,37 @@ public static class ConstruirEdificioCompleto
                 jugador.gameObject.AddComponent<ControladorExtintor>();
                 EditorUtility.SetDirty(jugador.gameObject);
             }
+            if (jugador.GetComponent<ControladorPuertas>() == null)
+            {
+                jugador.gameObject.AddComponent<ControladorPuertas>();
+                EditorUtility.SetDirty(jugador.gameObject);
+            }
+
+            // Humo m\u00e1s jugable: da\u00f1o m\u00e1s lento y escalado por piso (PB = 0, P1 < P2 < P3 < P4)
+            SaludJugador salud = jugador.GetComponent<SaludJugador>();
+            if (salud != null)
+            {
+                SerializedObject soS = new SerializedObject(salud);
+                soS.FindProperty("danoHumoDePie").floatValue = 2.2f;
+                soS.FindProperty("danoHumoAgachado").floatValue = 0.5f;
+                SerializedProperty pMult = soS.FindProperty("multiplicadorPorPiso");
+                float[] mults = { 0f, 0.35f, 0.65f, 1f, 1.25f };
+                pMult.arraySize = mults.Length;
+                for (int i = 0; i < mults.Length; i++) pMult.GetArrayElementAtIndex(i).floatValue = mults[i];
+                soS.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(salud);
+            }
+        }
+
+        // El humo se expande mucho m\u00e1s lento (150 s hasta el m\u00e1ximo y densidad menor)
+        HumoAmbiente humo = Object.FindAnyObjectByType<HumoAmbiente>();
+        if (humo != null)
+        {
+            SerializedObject soH = new SerializedObject(humo);
+            soH.FindProperty("densidadMaxima").floatValue = 0.045f;
+            soH.FindProperty("segundosHastaMaximo").floatValue = 150f;
+            soH.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(humo);
         }
 
         LimiteEscenario limite = Object.FindAnyObjectByType<LimiteEscenario>();
@@ -1311,10 +1356,22 @@ public static class ConstruirEdificioCompleto
         if (matHoja != null)
         {
             GameObject pivote = CrearGrupo(nombre + "_PuertaPivote", grupo.transform, new Vector3(px1 + 0.04f, 0f, z));
-            pivote.transform.localRotation = Quaternion.Euler(0f, abrirNorte ? -62f : 62f, 0f);
+            NavMeshModifier modPuerta = pivote.AddComponent<NavMeshModifier>();
+            modPuerta.ignoreFromBuild = true;
+            modPuerta.applyToChildren = true;
+
             GameObject hoja = CrearCaja(nombre + "_HojaMadera", pivote.transform,
                 new Vector3(ancho * 0.48f, AlturaPuerta * 0.5f, 0f), new Vector3(ancho * 0.94f, AlturaPuerta - 0.06f, 0.05f), matHoja);
-            if (hoja.TryGetComponent<Collider>(out var c)) Object.DestroyImmediate(c);
+            CrearCaja(nombre + "_ManijaFront", hoja.transform, new Vector3(0.36f, -0.15f, 0.5f), new Vector3(0.10f, 0.08f, 1.4f), marco);
+
+            float angAbierta = abrirNorte ? -85f : 85f;
+            PuertaInteractiva puertaComp = pivote.AddComponent<PuertaInteractiva>();
+            SerializedObject soP = new SerializedObject(puertaComp);
+            soP.FindProperty("tipo").enumValueIndex = (int)PuertaInteractiva.TipoMovimiento.Giratoria;
+            soP.FindProperty("abiertaAlInicio").boolValue = false;
+            soP.FindProperty("anguloCerrada").floatValue = 0f;
+            soP.FindProperty("anguloAbierta").floatValue = angAbierta;
+            soP.ApplyModifiedPropertiesWithoutUndo();
         }
     }
 
@@ -1390,10 +1447,29 @@ public static class ConstruirEdificioCompleto
         CrearCaja(nombre + "_Riel", grupo.transform, new Vector3(x, AlturaPuerta - 0.04f, cz), new Vector3(GrosorPared + 0.06f, 0.08f, ancho), marco);
 
         float hojaAncho = ancho * 0.28f;
-        GameObject h1 = CrearCaja(nombre + "_HojaSur", grupo.transform, new Vector3(x - 0.03f, AlturaPuerta * 0.5f, pz1 + hojaAncho * 0.5f), new Vector3(0.04f, AlturaPuerta - 0.08f, hojaAncho), vidrio);
-        GameObject h2 = CrearCaja(nombre + "_HojaNorte", grupo.transform, new Vector3(x + 0.03f, AlturaPuerta * 0.5f, pz2 - hojaAncho * 0.5f), new Vector3(0.04f, AlturaPuerta - 0.08f, hojaAncho), vidrio);
-        if (h1.TryGetComponent<Collider>(out var c1)) Object.DestroyImmediate(c1);
-        if (h2.TryGetComponent<Collider>(out var c2)) Object.DestroyImmediate(c2);
+        Vector3 posAbiertaS = new Vector3(x - 0.03f, AlturaPuerta * 0.5f, pz1 + hojaAncho * 0.5f);
+        Vector3 posCerradaS = new Vector3(x - 0.03f, AlturaPuerta * 0.5f, cz - hojaAncho * 0.5f);
+        Vector3 posAbiertaN = new Vector3(x + 0.03f, AlturaPuerta * 0.5f, pz2 - hojaAncho * 0.5f);
+        Vector3 posCerradaN = new Vector3(x + 0.03f, AlturaPuerta * 0.5f, cz + hojaAncho * 0.5f);
+
+        GameObject conjunto = CrearGrupo(nombre + "_CorredizaInteractiva", grupo.transform);
+        conjunto.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
+        conjunto.GetComponent<NavMeshModifier>().applyToChildren = true;
+
+        GameObject h1 = CrearCaja(nombre + "_HojaSur", conjunto.transform, posAbiertaS, new Vector3(0.04f, AlturaPuerta - 0.08f, hojaAncho), vidrio);
+        GameObject h2 = CrearCaja(nombre + "_HojaNorte", conjunto.transform, posAbiertaN, new Vector3(0.04f, AlturaPuerta - 0.08f, hojaAncho), vidrio);
+
+        PuertaInteractiva corr = conjunto.AddComponent<PuertaInteractiva>();
+        SerializedObject soC = new SerializedObject(corr);
+        soC.FindProperty("tipo").enumValueIndex = (int)PuertaInteractiva.TipoMovimiento.Corrediza;
+        soC.FindProperty("abiertaAlInicio").boolValue = true;
+        soC.FindProperty("hojaPrimaria").objectReferenceValue = h1.transform;
+        soC.FindProperty("hojaSecundaria").objectReferenceValue = h2.transform;
+        soC.FindProperty("posCerradaA").vector3Value = posCerradaS;
+        soC.FindProperty("posAbiertaA").vector3Value = posAbiertaS;
+        soC.FindProperty("posCerradaB").vector3Value = posCerradaN;
+        soC.FindProperty("posAbiertaB").vector3Value = posAbiertaN;
+        soC.ApplyModifiedPropertiesWithoutUndo();
     }
 
     static void CrearPilarCircular(string nombre, Transform padre, float x, float z, float diametro, float altura, Material mat)

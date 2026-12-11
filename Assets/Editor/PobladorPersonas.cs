@@ -15,6 +15,14 @@ public static class PobladorPersonas
     const float PasoPiso = 3.70f;
     const string RutaPrefabPersona = "Assets/Prefabs/Persona.prefab";
 
+    public enum TipoSkinMinecraft
+    {
+        Normal,
+        VegetaMorado,
+        DinoVerde,
+        HotDog
+    }
+
     struct ConfigPersona
     {
         public string nombre;
@@ -25,6 +33,7 @@ public static class PobladorPersonas
         public float velEvacuacion;
         public Vector3[] rutaAlterna;
         public Color color;
+        public TipoSkinMinecraft skin;
     }
 
     public static Transform CrearZonaEncuentro(Transform raizEdificio, Material matPatio)
@@ -122,12 +131,16 @@ public static class PobladorPersonas
             PersonaEvacuando comp = inst.GetComponent<PersonaEvacuando>();
             if (comp == null) continue;
 
+            // Apariencia estilo Minecraft (bloques, cabeza con cara, brazos y piernas articulados)
+            Transform modeloMc = ConstruirModeloMinecraft(inst.transform, cfg.color, i, cfg.skin);
+
             // Variar ligeramente la inclinación/escala en el offset del punto de encuentro
             float ang = (i / (float)lista.Length) * Mathf.PI * 2f;
             float rad = 1.6f + (i % 3) * 1.1f;
             Vector3 offset = new Vector3(Mathf.Cos(ang) * rad, 0f, Mathf.Sin(ang) * rad);
 
             SerializedObject so = new SerializedObject(comp);
+            so.FindProperty("cuerpo").objectReferenceValue = modeloMc;
             so.FindProperty("puntoEncuentro").objectReferenceValue = puntoEncuentro;
             if (jugador != null) so.FindProperty("jugador").objectReferenceValue = jugador;
             so.FindProperty("velocidadRutina").floatValue = cfg.velRutina;
@@ -170,6 +183,363 @@ public static class PobladorPersonas
         return creadas;
     }
 
+    // =========================================================================
+    // PERSONAJES ESTILO MINECRAFT (proporciones 1px = 0.05625 m, altura total 1.8 m)
+    // =========================================================================
+    static readonly Color[] pielesMc =
+    {
+        new Color(0.96f, 0.76f, 0.58f), new Color(0.88f, 0.66f, 0.47f),
+        new Color(0.72f, 0.50f, 0.34f), new Color(0.55f, 0.37f, 0.25f)
+    };
+    static readonly Color[] pelosMc =
+    {
+        new Color(0.25f, 0.15f, 0.09f), new Color(0.08f, 0.07f, 0.07f),
+        new Color(0.85f, 0.68f, 0.30f), new Color(0.62f, 0.25f, 0.12f), new Color(0.38f, 0.24f, 0.14f)
+    };
+    static readonly Color[] pantalonesMc =
+    {
+        new Color(0.20f, 0.24f, 0.55f), new Color(0.18f, 0.18f, 0.22f),
+        new Color(0.35f, 0.28f, 0.20f), new Color(0.28f, 0.30f, 0.34f)
+    };
+
+    static Material MaterialMc(Color c, float emision = 0f)
+    {
+        const string carpeta = "Assets/Materiales/Personas";
+        if (!AssetDatabase.IsValidFolder(carpeta))
+        {
+            if (!AssetDatabase.IsValidFolder("Assets/Materiales")) AssetDatabase.CreateFolder("Assets", "Materiales");
+            AssetDatabase.CreateFolder("Assets/Materiales", "Personas");
+        }
+        string ruta = $"{carpeta}/Mc_{ColorUtility.ToHtmlStringRGB(c)}{(emision > 0f ? "_E" : "")}.mat";
+        Material mat = AssetDatabase.LoadAssetAtPath<Material>(ruta);
+        if (mat != null) return mat;
+
+        Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+        mat = new Material(sh);
+        mat.color = c;
+        if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", c);
+        if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.08f);
+        if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", 0f);
+        if (emision > 0f && mat.HasProperty("_EmissionColor"))
+        {
+            mat.EnableKeyword("_EMISSION");
+            mat.SetColor("_EmissionColor", c * emision);
+        }
+        AssetDatabase.CreateAsset(mat, ruta);
+        return mat;
+    }
+
+    static GameObject BloqueMc(string nombre, Transform padre, Vector3 pos, Vector3 tam, Color color, float emision = 0f)
+    {
+        GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        go.name = nombre;
+        go.transform.SetParent(padre, false);
+        go.transform.localPosition = pos;
+        go.transform.localScale = tam;
+        Collider col = go.GetComponent<Collider>();
+        if (col != null) Object.DestroyImmediate(col);
+        go.GetComponent<Renderer>().sharedMaterial = MaterialMc(color, emision);
+        return go;
+    }
+
+    static Transform PivoteMc(string nombre, Transform padre, Vector3 pos)
+    {
+        GameObject g = new GameObject(nombre);
+        g.transform.SetParent(padre, false);
+        g.transform.localPosition = pos;
+        return g.transform;
+    }
+
+    static Transform ConstruirModeloMinecraft(Transform persona, Color traje, int indice, TipoSkinMinecraft skin)
+    {
+        // Oculta la cápsula original (se conserva su collider)
+        Transform capsula = persona.Find("Cuerpo");
+        if (capsula != null && capsula.TryGetComponent<MeshRenderer>(out var mr)) mr.enabled = false;
+
+        Transform antiguo = persona.Find("Modelo_Minecraft");
+        if (antiguo != null) Object.DestroyImmediate(antiguo.gameObject);
+
+        bool esMorado = skin == TipoSkinMinecraft.VegetaMorado || (skin == TipoSkinMinecraft.Normal && traje.b > 0.65f && traje.r > 0.4f && traje.g < 0.4f);
+        if (esMorado) skin = TipoSkinMinecraft.VegetaMorado;
+
+        const float p = 0.05625f;
+        Transform modelo = PivoteMc("Modelo_Minecraft", persona, Vector3.zero);
+        Transform piernaIzq = PivoteMc("Pierna_Izq", modelo, new Vector3(-0.1125f, 12 * p, 0f));
+        Transform piernaDer = PivoteMc("Pierna_Der", modelo, new Vector3(0.1125f, 12 * p, 0f));
+        Transform brazoIzq = PivoteMc("Brazo_Izq", modelo, new Vector3(-6 * p, 24 * p, 0f));
+        Transform brazoDer = PivoteMc("Brazo_Der", modelo, new Vector3(6 * p, 24 * p, 0f));
+        Transform cabeza = PivoteMc("Cabeza", modelo, new Vector3(0f, 28 * p, 0f));
+
+        switch (skin)
+        {
+            case TipoSkinMinecraft.VegetaMorado:
+                ConstruirSkinVegetaMorado(modelo, cabeza, brazoIzq, brazoDer, piernaIzq, piernaDer, p);
+                break;
+            case TipoSkinMinecraft.DinoVerde:
+                ConstruirSkinDinoVerde(modelo, cabeza, brazoIzq, brazoDer, piernaIzq, piernaDer, p, indice);
+                break;
+            case TipoSkinMinecraft.HotDog:
+                ConstruirSkinHotDog(modelo, cabeza, brazoIzq, brazoDer, piernaIzq, piernaDer, p);
+                break;
+            default:
+                ConstruirSkinNormal(modelo, cabeza, brazoIzq, brazoDer, piernaIzq, piernaDer, p, traje, indice);
+                break;
+        }
+
+        AnimacionMinecraft anim = modelo.gameObject.AddComponent<AnimacionMinecraft>();
+        SerializedObject soAnim = new SerializedObject(anim);
+        soAnim.FindProperty("brazoIzq").objectReferenceValue = brazoIzq;
+        soAnim.FindProperty("brazoDer").objectReferenceValue = brazoDer;
+        soAnim.FindProperty("piernaIzq").objectReferenceValue = piernaIzq;
+        soAnim.FindProperty("piernaDer").objectReferenceValue = piernaDer;
+        soAnim.ApplyModifiedPropertiesWithoutUndo();
+
+        return modelo;
+    }
+
+    static void ConstruirCaraHumana(Transform cabeza, Color piel, Color colorOjo, float p, float zOffset = 0f, bool sonrisaBlanca = false)
+    {
+        float zc = (4.08f * p) + zOffset;
+        BloqueMc("Ojo_Blanco_Izq", cabeza, new Vector3(-1.9f * p, 0.4f * p, zc), new Vector3(1.8f * p, 1.2f * p, 0.25f * p), Color.white);
+        BloqueMc("Ojo_Blanco_Der", cabeza, new Vector3(1.9f * p, 0.4f * p, zc), new Vector3(1.8f * p, 1.2f * p, 0.25f * p), Color.white);
+        BloqueMc("Pupila_Izq", cabeza, new Vector3(-1.4f * p, 0.4f * p, zc + 0.01f), new Vector3(0.95f * p, 1.2f * p, 0.25f * p), colorOjo);
+        BloqueMc("Pupila_Der", cabeza, new Vector3(1.4f * p, 0.4f * p, zc + 0.01f), new Vector3(0.95f * p, 1.2f * p, 0.25f * p), colorOjo);
+        if (!sonrisaBlanca)
+            BloqueMc("Nariz", cabeza, new Vector3(0f, -0.9f * p, zc), new Vector3(1.0f * p, 1.0f * p, 0.25f * p), Color.Lerp(piel, Color.black, 0.18f));
+        Color cBoca = sonrisaBlanca ? new Color(0.96f, 0.96f, 0.98f) : new Color(0.45f, 0.18f, 0.16f);
+        BloqueMc("Boca", cabeza, new Vector3(0f, -2.5f * p, zc), new Vector3(2.8f * p, 0.8f * p, 0.25f * p), cBoca);
+    }
+
+    static void ConstruirSkinNormal(Transform modelo, Transform cabeza, Transform brazoIzq, Transform brazoDer, Transform piernaIzq, Transform piernaDer, float p, Color traje, int indice)
+    {
+        Color piel = pielesMc[indice % pielesMc.Length];
+        Color pelo = pelosMc[(indice * 3 + 1) % pelosMc.Length];
+        Color pantalon = pantalonesMc[(indice * 2) % pantalonesMc.Length];
+        Color trajeOscuro = Color.Lerp(traje, Color.black, 0.28f);
+        Color acento = Color.Lerp(traje, Color.white, 0.55f);
+        Color zapatos = new Color(0.20f, 0.17f, 0.15f);
+
+        foreach (Transform pierna in new[] { piernaIzq, piernaDer })
+        {
+            BloqueMc("Pantalon", pierna, new Vector3(0f, -6 * p, 0f), new Vector3(4 * p, 12 * p, 4 * p), pantalon);
+            BloqueMc("Zapato", pierna, new Vector3(0f, -10.5f * p, 0.004f), new Vector3(4.1f * p, 3 * p, 4.2f * p), zapatos);
+        }
+
+        BloqueMc("Torso", modelo, new Vector3(0f, 18 * p, 0f), new Vector3(8 * p, 12 * p, 4 * p), traje);
+        BloqueMc("Panel_Pecho", modelo, new Vector3(0f, 19.5f * p, 2.05f * p), new Vector3(4.5f * p, 8 * p, 0.3f * p), acento);
+        BloqueMc("Cinturon", modelo, new Vector3(0f, 12.8f * p, 0f), new Vector3(8.3f * p, 1.4f * p, 4.3f * p), trajeOscuro);
+
+        foreach (Transform brazo in new[] { brazoIzq, brazoDer })
+        {
+            BloqueMc("Manga", brazo, new Vector3(0f, -4.5f * p, 0f), new Vector3(4 * p, 9 * p, 4 * p), traje);
+            BloqueMc("Mano", brazo, new Vector3(0f, -10.5f * p, 0f), new Vector3(4.1f * p, 3 * p, 4.1f * p), piel);
+        }
+
+        BloqueMc("Craneo", cabeza, Vector3.zero, new Vector3(8 * p, 8 * p, 8 * p), piel);
+        BloqueMc("Pelo_Superior", cabeza, new Vector3(0f, 4.3f * p, 0f), new Vector3(8.6f * p, 1.8f * p, 8.6f * p), pelo);
+        BloqueMc("Pelo_Trasero", cabeza, new Vector3(0f, 0.6f * p, -4.1f * p), new Vector3(8.6f * p, 7.4f * p, 1.0f * p), pelo);
+        BloqueMc("Pelo_Lado_Izq", cabeza, new Vector3(-4.1f * p, 1.8f * p, 0f), new Vector3(1.0f * p, 5.0f * p, 8.6f * p), pelo);
+        BloqueMc("Pelo_Lado_Der", cabeza, new Vector3(4.1f * p, 1.8f * p, 0f), new Vector3(1.0f * p, 5.0f * p, 8.6f * p), pelo);
+        BloqueMc("Flequillo", cabeza, new Vector3(0f, 3.0f * p, 4.1f * p), new Vector3(8.6f * p, 1.6f * p, 1.0f * p), pelo);
+        ConstruirCaraHumana(cabeza, piel, new Color(0.15f, 0.20f, 0.55f), p);
+    }
+
+    // FOTO 1: Personaje morado tal cual la foto (armadura morada/blanca/dorada, scouter morado y espada de diamante)
+    static void ConstruirSkinVegetaMorado(Transform modelo, Transform cabeza, Transform brazoIzq, Transform brazoDer, Transform piernaIzq, Transform piernaDer, float p)
+    {
+        Color morado = new Color(0.49f, 0.09f, 0.62f);
+        Color moradoOscuro = new Color(0.32f, 0.05f, 0.44f);
+        Color blanco = new Color(0.93f, 0.94f, 0.96f);
+        Color grisArmadura = new Color(0.58f, 0.60f, 0.66f);
+        Color dorado = new Color(0.96f, 0.67f, 0.16f);
+        Color piel = new Color(0.98f, 0.77f, 0.56f);
+        Color pelo = new Color(0.16f, 0.11f, 0.09f);
+        Color scouter = new Color(0.46f, 0.05f, 0.48f);
+
+        // Piernas: mallas moradas + botas blancas con detalle gris
+        foreach (Transform pierna in new[] { piernaIzq, piernaDer })
+        {
+            BloqueMc("Malla_Morada", pierna, new Vector3(0f, -4.0f * p, 0f), new Vector3(4 * p, 8.0f * p, 4 * p), morado);
+            BloqueMc("Bota_Borde", pierna, new Vector3(0f, -8.6f * p, 0f), new Vector3(4.1f * p, 1.2f * p, 4.1f * p), grisArmadura);
+            BloqueMc("Bota_Blanca", pierna, new Vector3(0f, -10.5f * p, 0.004f), new Vector3(4.15f * p, 2.8f * p, 4.2f * p), blanco);
+        }
+
+        // Torso: traje morado + peto blanco + líneas grises + hombreras doradas + abdomen dorado
+        BloqueMc("Torso_Morado", modelo, new Vector3(0f, 18 * p, 0f), new Vector3(8 * p, 12 * p, 4 * p), morado);
+        // Peto blanco frontal y trasero
+        BloqueMc("Peto_Blanco_Front", modelo, new Vector3(0f, 20.3f * p, 2.04f * p), new Vector3(5.0f * p, 6.2f * p, 0.22f * p), blanco);
+        BloqueMc("Peto_Gris_Front", modelo, new Vector3(0f, 19.6f * p, 2.12f * p), new Vector3(3.4f * p, 4.2f * p, 0.12f * p), grisArmadura);
+        BloqueMc("Peto_Centro_Front", modelo, new Vector3(0f, 19.5f * p, 2.17f * p), new Vector3(2.0f * p, 3.8f * p, 0.10f * p), blanco);
+        BloqueMc("Peto_Blanco_Back", modelo, new Vector3(0f, 20.5f * p, -2.04f * p), new Vector3(5.2f * p, 6.2f * p, 0.22f * p), blanco);
+        BloqueMc("Peto_Gris_Back", modelo, new Vector3(0f, 20.5f * p, -2.12f * p), new Vector3(2.8f * p, 5.0f * p, 0.12f * p), grisArmadura);
+
+        // Hombreras doradas características arriba del pecho/hombros (como en la foto)
+        BloqueMc("Hombrera_Izq", modelo, new Vector3(-3.3f * p, 23.2f * p, 0f), new Vector3(2.8f * p, 1.8f * p, 4.45f * p), dorado);
+        BloqueMc("Hombrera_Der", modelo, new Vector3(3.3f * p, 23.2f * p, 0f), new Vector3(2.8f * p, 1.8f * p, 4.45f * p), dorado);
+        // Placa abdominal/cintura dorada adelante y atrás + cinturón
+        BloqueMc("Cinturon_Base", modelo, new Vector3(0f, 13.5f * p, 0f), new Vector3(8.2f * p, 2.0f * p, 4.2f * p), moradoOscuro);
+        BloqueMc("Fajilla_Dorada_Front", modelo, new Vector3(0f, 14.5f * p, 2.08f * p), new Vector3(3.2f * p, 4.5f * p, 0.24f * p), dorado);
+        BloqueMc("Fajilla_Dorada_Back", modelo, new Vector3(0f, 14.5f * p, -2.08f * p), new Vector3(3.0f * p, 4.5f * p, 0.24f * p), dorado);
+
+        // Brazos: manga morada arriba + guantes blancos largos
+        foreach (Transform brazo in new[] { brazoIzq, brazoDer })
+        {
+            BloqueMc("Manga_Morada", brazo, new Vector3(0f, -3.0f * p, 0f), new Vector3(4 * p, 6.0f * p, 4 * p), morado);
+            BloqueMc("Guante_Borde", brazo, new Vector3(0f, -6.5f * p, 0f), new Vector3(4.12f * p, 1.2f * p, 4.12f * p), grisArmadura);
+            BloqueMc("Guante_Blanco", brazo, new Vector3(0f, -9.5f * p, 0f), new Vector3(4.15f * p, 5.0f * p, 4.15f * p), blanco);
+        }
+
+        // Cabeza Vegeta: entradas en V, pelo en punta, scouter morado + oído blanco, sonrisa blanca
+        BloqueMc("Craneo", cabeza, Vector3.zero, new Vector3(8 * p, 8 * p, 8 * p), piel);
+        BloqueMc("Pelo_Top", cabeza, new Vector3(0f, 4.4f * p, -0.2f * p), new Vector3(8.5f * p, 1.8f * p, 8.5f * p), pelo);
+        BloqueMc("Pelo_Pico_Izq", cabeza, new Vector3(-2.4f * p, 5.3f * p, -0.5f * p), new Vector3(2.6f * p, 1.4f * p, 5.0f * p), pelo);
+        BloqueMc("Pelo_Pico_Der", cabeza, new Vector3(2.4f * p, 5.3f * p, -0.5f * p), new Vector3(2.6f * p, 1.4f * p, 5.0f * p), pelo);
+        BloqueMc("Pelo_Trasero", cabeza, new Vector3(0f, 0.5f * p, -4.15f * p), new Vector3(8.6f * p, 7.6f * p, 1.0f * p), pelo);
+        BloqueMc("Pelo_Lado_Izq", cabeza, new Vector3(-4.12f * p, 1.8f * p, -0.5f * p), new Vector3(0.95f * p, 5.4f * p, 7.6f * p), pelo);
+        BloqueMc("Pelo_Lado_Der", cabeza, new Vector3(4.12f * p, 1.8f * p, -0.5f * p), new Vector3(0.95f * p, 5.4f * p, 7.6f * p), pelo);
+        BloqueMc("Flequillo_Centro", cabeza, new Vector3(0f, 2.7f * p, 4.1f * p), new Vector3(2.2f * p, 2.4f * p, 0.9f * p), pelo);
+        BloqueMc("Ceja_Izq", cabeza, new Vector3(-1.9f * p, 1.5f * p, 4.12f * p), new Vector3(2.2f * p, 0.6f * p, 0.25f * p), Color.black);
+        BloqueMc("Ceja_Der", cabeza, new Vector3(1.9f * p, 1.5f * p, 4.12f * p), new Vector3(2.2f * p, 0.6f * p, 0.25f * p), Color.black);
+
+        ConstruirCaraHumana(cabeza, piel, new Color(0.10f, 0.10f, 0.12f), p, 0f, true);
+
+        // Scouter morado sobre el ojo derecho de Vegeta (izquierda al mirarlo de frente) + receptor en el lateral
+        BloqueMc("Scouter_Visor", cabeza, new Vector3(-2.1f * p, 0.35f * p, 4.48f * p), new Vector3(3.4f * p, 1.9f * p, 0.30f * p), scouter, 0.22f);
+        BloqueMc("Scouter_Oido", cabeza, new Vector3(-4.25f * p, 0.35f * p, 1.6f * p), new Vector3(0.55f * p, 2.1f * p, 4.6f * p), blanco);
+
+        // Espada de diamante en la mano derecha (conservada tal cual)
+        Transform espada = PivoteMc("Espada_Diamante", brazoDer, new Vector3(0f, -10.5f * p, 2.5f * p));
+        espada.localRotation = Quaternion.Euler(-70f, 0f, 0f);
+        Color diamante = new Color(0.20f, 0.85f, 0.80f);
+        BloqueMc("Hoja", espada, new Vector3(0f, 0f, 0.30f), new Vector3(0.05f, 0.09f, 0.55f), diamante, 0.4f);
+        BloqueMc("Guarda", espada, new Vector3(0f, 0f, -0.01f), new Vector3(0.05f, 0.22f, 0.05f), new Color(0.12f, 0.30f, 0.30f));
+        BloqueMc("Mango", espada, new Vector3(0f, 0f, -0.10f), new Vector3(0.05f, 0.05f, 0.15f), new Color(0.42f, 0.27f, 0.12f));
+    }
+
+    // FOTO 2: Disfraz verde de dinosaurio/cocodrilo con cara humana visible dentro de la boca abierta
+    static void ConstruirSkinDinoVerde(Transform modelo, Transform cabeza, Transform brazoIzq, Transform brazoDer, Transform piernaIzq, Transform piernaDer, float p, int indice)
+    {
+        Color verde = new Color(0.47f, 0.71f, 0.22f);
+        Color verdeOsc = new Color(0.32f, 0.52f, 0.14f);
+        Color crema = new Color(0.88f, 0.93f, 0.76f);
+        Color rubor = new Color(0.92f, 0.36f, 0.28f);
+        Color blanco = new Color(0.96f, 0.97f, 0.95f);
+        Color piel = pielesMc[indice % pielesMc.Length];
+
+        // Piernas verdes con rayas verde oscuro + garras blancas en los pies
+        foreach (Transform pierna in new[] { piernaIzq, piernaDer })
+        {
+            BloqueMc("Pierna_Verde", pierna, new Vector3(0f, -6 * p, 0f), new Vector3(4 * p, 12 * p, 4 * p), verde);
+            BloqueMc("Raya_P1", pierna, new Vector3(0f, -3.5f * p, 0f), new Vector3(4.1f * p, 1.3f * p, 4.1f * p), verdeOsc);
+            BloqueMc("Raya_P2", pierna, new Vector3(0f, -7.5f * p, 0f), new Vector3(4.1f * p, 1.3f * p, 4.1f * p), verdeOsc);
+            BloqueMc("Garra_1", pierna, new Vector3(-1.2f * p, -11.1f * p, 2.15f * p), new Vector3(0.9f * p, 1.8f * p, 0.5f * p), blanco);
+            BloqueMc("Garra_2", pierna, new Vector3(1.2f * p, -11.1f * p, 2.15f * p), new Vector3(0.9f * p, 1.8f * p, 0.5f * p), blanco);
+        }
+
+        // Torso verde con panza rayada crema, espinas atrás y cola
+        BloqueMc("Torso_Dino", modelo, new Vector3(0f, 18 * p, 0f), new Vector3(8 * p, 12 * p, 4 * p), verde);
+        BloqueMc("Panza_Crema", modelo, new Vector3(0f, 17.8f * p, 2.04f * p), new Vector3(5.6f * p, 10.2f * p, 0.20f * p), crema);
+        for (int r = 0; r < 4; r++)
+        {
+            BloqueMc($"Panza_Raya_{r}", modelo, new Vector3(0f, (14.2f + r * 2.4f) * p, 2.12f * p), new Vector3(5.6f * p, 0.65f * p, 0.14f * p), verdeOsc);
+        }
+        // Espinas dorsales blancas en la espalda + cola
+        for (int e = 0; e < 3; e++)
+        {
+            BloqueMc($"Espina_Espalda_{e}", modelo, new Vector3(0f, (21.5f - e * 3.0f) * p, -2.5f * p), new Vector3(1.6f * p, 1.5f * p, 1.2f * p), crema);
+        }
+        BloqueMc("Cola_Base", modelo, new Vector3(0f, 12.6f * p, -3.5f * p), new Vector3(3.4f * p, 3.0f * p, 3.4f * p), verde);
+        BloqueMc("Cola_Punta", modelo, new Vector3(0f, 11.4f * p, -5.8f * p), new Vector3(2.2f * p, 2.0f * p, 2.4f * p), verdeOsc);
+
+        // Brazos verdes con franjas
+        foreach (Transform brazo in new[] { brazoIzq, brazoDer })
+        {
+            BloqueMc("Brazo_Verde", brazo, new Vector3(0f, -6 * p, 0f), new Vector3(4 * p, 12 * p, 4 * p), verde);
+            BloqueMc("Raya_B1", brazo, new Vector3(0f, -4.0f * p, 0f), new Vector3(4.1f * p, 1.2f * p, 4.1f * p), verdeOsc);
+            BloqueMc("Raya_B2", brazo, new Vector3(0f, -8.0f * p, 0f), new Vector3(4.1f * p, 1.2f * p, 4.1f * p), verdeOsc);
+        }
+
+        // Cabeza: CARA DE PERSONA adentro + capucha de dinosaurio verde con dientes, ojos de dino, mejillas rojas y cresta
+        BloqueMc("Craneo_Humano", cabeza, new Vector3(0f, -0.2f * p, -0.1f * p), new Vector3(7.6f * p, 7.6f * p, 7.6f * p), piel);
+        ConstruirCaraHumana(cabeza, piel, new Color(0.16f, 0.22f, 0.50f), p, -0.25f * p);
+
+        // Capucha verde rodeando atrás, lados y hocico arriba
+        BloqueMc("Capucha_Nuca", cabeza, new Vector3(0f, 0f, -4.15f * p), new Vector3(8.8f * p, 8.8f * p, 1.2f * p), verde);
+        BloqueMc("Capucha_Izq", cabeza, new Vector3(-4.15f * p, 0f, -0.3f * p), new Vector3(1.1f * p, 8.8f * p, 8.4f * p), verde);
+        BloqueMc("Capucha_Der", cabeza, new Vector3(4.15f * p, 0f, -0.3f * p), new Vector3(1.1f * p, 8.8f * p, 8.4f * p), verde);
+        BloqueMc("Capucha_Hocico_Sup", cabeza, new Vector3(0f, 3.6f * p, 0.8f * p), new Vector3(8.8f * p, 2.2f * p, 9.8f * p), verde);
+        BloqueMc("Capucha_Menton", cabeza, new Vector3(0f, -3.7f * p, 1.2f * p), new Vector3(8.6f * p, 1.3f * p, 8.8f * p), verde);
+
+        // Dientes blancos en mandíbula superior e inferior
+        BloqueMc("Diente_Sup_I", cabeza, new Vector3(-2.6f * p, 2.1f * p, 5.15f * p), new Vector3(1.1f * p, 1.1f * p, 0.9f * p), blanco);
+        BloqueMc("Diente_Sup_D", cabeza, new Vector3(2.6f * p, 2.1f * p, 5.15f * p), new Vector3(1.1f * p, 1.1f * p, 0.9f * p), blanco);
+        BloqueMc("Diente_Inf_I", cabeza, new Vector3(-2.6f * p, -2.7f * p, 5.05f * p), new Vector3(1.1f * p, 0.9f * p, 0.9f * p), blanco);
+        BloqueMc("Diente_Inf_D", cabeza, new Vector3(2.6f * p, -2.7f * p, 5.05f * p), new Vector3(1.1f * p, 0.9f * p, 0.9f * p), blanco);
+
+        // Ojos de dinosaurio + mejillas rojas a los lados de la capucha (como en la foto 2)
+        BloqueMc("Dino_Ojo_I", cabeza, new Vector3(-4.5f * p, 2.9f * p, 1.6f * p), new Vector3(0.7f * p, 1.8f * p, 1.8f * p), blanco);
+        BloqueMc("Dino_Pup_I", cabeza, new Vector3(-4.65f * p, 2.9f * p, 1.8f * p), new Vector3(0.5f * p, 1.1f * p, 1.0f * p), new Color(0.08f, 0.14f, 0.08f));
+        BloqueMc("Dino_Rubor_I", cabeza, new Vector3(-4.5f * p, 1.3f * p, 1.6f * p), new Vector3(0.6f * p, 1.0f * p, 1.6f * p), rubor);
+
+        BloqueMc("Dino_Ojo_D", cabeza, new Vector3(4.5f * p, 2.9f * p, 1.6f * p), new Vector3(0.7f * p, 1.8f * p, 1.8f * p), blanco);
+        BloqueMc("Dino_Pup_D", cabeza, new Vector3(4.65f * p, 2.9f * p, 1.8f * p), new Vector3(0.5f * p, 1.1f * p, 1.0f * p), new Color(0.08f, 0.14f, 0.08f));
+        BloqueMc("Dino_Rubor_D", cabeza, new Vector3(4.5f * p, 1.3f * p, 1.6f * p), new Vector3(0.6f * p, 1.0f * p, 1.6f * p), rubor);
+
+        // Cresta blanca sobre la capucha del dinosaurio
+        BloqueMc("Dino_Cresta_Top", cabeza, new Vector3(0f, 5.1f * p, 0.2f * p), new Vector3(1.8f * p, 1.2f * p, 6.2f * p), crema);
+        BloqueMc("Dino_Cresta_Nuca", cabeza, new Vector3(0f, 1.2f * p, -4.8f * p), new Vector3(1.6f * p, 5.0f * p, 1.1f * p), crema);
+    }
+
+    // FOTO 3: Skin Hot Dog exacta (pan beige, salchicha roja continua por cabeza/torso/piernas y zigzag de mostaza amarilla)
+    static void ConstruirSkinHotDog(Transform modelo, Transform cabeza, Transform brazoIzq, Transform brazoDer, Transform piernaIzq, Transform piernaDer, float p)
+    {
+        Color pan = new Color(0.90f, 0.76f, 0.50f);
+        Color panBorde = new Color(0.83f, 0.67f, 0.41f);
+        Color salchicha = new Color(0.85f, 0.22f, 0.16f);
+        Color salchichaOsc = new Color(0.73f, 0.16f, 0.11f);
+        Color mostaza = new Color(0.97f, 0.86f, 0.14f);
+        Color oscuro = new Color(0.11f, 0.15f, 0.21f);
+
+        // Piernas color pan + salchicha continua al centro con gotas de mostaza
+        BloqueMc("Pan_PI", piernaIzq, new Vector3(0f, -6 * p, 0f), new Vector3(4 * p, 12 * p, 4 * p), pan);
+        BloqueMc("Pan_PD", piernaDer, new Vector3(0f, -6 * p, 0f), new Vector3(4 * p, 12 * p, 4 * p), pan);
+        BloqueMc("Salchicha_PI", piernaIzq, new Vector3(0.9f * p, -5.5f * p, 2.04f * p), new Vector3(2.2f * p, 11.0f * p, 0.20f * p), salchicha);
+        BloqueMc("Salchicha_PD", piernaDer, new Vector3(-0.9f * p, -5.5f * p, 2.04f * p), new Vector3(2.2f * p, 11.0f * p, 0.20f * p), salchicha);
+        BloqueMc("Mostaza_PI_1", piernaIzq, new Vector3(1.1f * p, -2.5f * p, 2.15f * p), new Vector3(1.1f * p, 3.0f * p, 0.12f * p), mostaza);
+        BloqueMc("Mostaza_PD_1", piernaDer, new Vector3(-1.1f * p, -6.5f * p, 2.15f * p), new Vector3(1.1f * p, 3.5f * p, 0.12f * p), mostaza);
+
+        // Torso: pan beige + lomo pan tostado atrás + salchicha roja frontal + zigzag mostaza amarilla
+        BloqueMc("Torso_Pan", modelo, new Vector3(0f, 18 * p, 0f), new Vector3(8 * p, 12 * p, 4 * p), pan);
+        BloqueMc("Pan_Espalda", modelo, new Vector3(0f, 18 * p, -2.03f * p), new Vector3(5.0f * p, 12 * p, 0.14f * p), panBorde);
+        BloqueMc("Salchicha_Torso", modelo, new Vector3(0f, 18 * p, 2.04f * p), new Vector3(4.6f * p, 12 * p, 0.22f * p), salchicha);
+
+        // Zigzag continuo de mostaza amarilla sobre el torso
+        float[] zigX = { -0.7f, 0.7f, -0.6f, 0.7f, -0.5f };
+        for (int z = 0; z < zigX.Length; z++)
+        {
+            BloqueMc($"Mostaza_T_{z}", modelo, new Vector3(zigX[z] * p, (22.8f - z * 2.4f) * p, 2.16f * p), new Vector3(1.5f * p, 2.6f * p, 0.12f * p), mostaza);
+        }
+
+        // Brazos color pan
+        foreach (Transform brazo in new[] { brazoIzq, brazoDer })
+        {
+            BloqueMc("Brazo_Pan", brazo, new Vector3(0f, -6 * p, 0f), new Vector3(4 * p, 12 * p, 4 * p), pan);
+            BloqueMc("Brazo_Sombra", brazo, new Vector3(0f, -6 * p, 2.02f * p), new Vector3(3.4f * p, 11.4f * p, 0.10f * p), panBorde);
+        }
+
+        // Cabeza: pan + salchicha roja en el centro + mostaza arriba + 2 ojitos negros + boca/cinta oscura
+        BloqueMc("Cabeza_Pan", cabeza, Vector3.zero, new Vector3(8 * p, 8 * p, 8 * p), pan);
+        BloqueMc("Cabeza_Salchicha", cabeza, new Vector3(0f, 0f, 4.04f * p), new Vector3(4.6f * p, 8 * p, 0.24f * p), salchicha);
+        BloqueMc("Cabeza_Tope_Salch", cabeza, new Vector3(0f, 4.05f * p, 0f), new Vector3(4.6f * p, 0.24f * p, 8 * p), salchichaOsc);
+        BloqueMc("Mostaza_Frente", cabeza, new Vector3(0.4f * p, 2.6f * p, 4.18f * p), new Vector3(1.4f * p, 2.8f * p, 0.14f * p), mostaza);
+        BloqueMc("Mostaza_Barbilla", cabeza, new Vector3(-0.6f * p, -2.2f * p, 4.18f * p), new Vector3(1.4f * p, 3.2f * p, 0.14f * p), mostaza);
+
+        // Dos ojitos negros cuadrados + franja oscura debajo (igual a la foto 3)
+        BloqueMc("HD_Ojo_I", cabeza, new Vector3(-1.35f * p, 1.3f * p, 4.22f * p), new Vector3(1.0f * p, 1.0f * p, 0.16f * p), oscuro);
+        BloqueMc("HD_Ojo_D", cabeza, new Vector3(1.35f * p, 1.3f * p, 4.22f * p), new Vector3(1.0f * p, 1.0f * p, 0.16f * p), oscuro);
+        BloqueMc("HD_Boca_Cinta", cabeza, new Vector3(0f, 0.1f * p, 4.22f * p), new Vector3(4.8f * p, 0.85f * p, 0.16f * p), oscuro);
+    }
+
     static ConfigPersona[] Definir24Personas()
     {
         float y0 = 0f;
@@ -201,7 +571,7 @@ public static class PobladorPersonas
                 rutina = new[] { new Vector3(22.0f, y0, 14.2f), new Vector3(26.2f, y0, 12.2f), new Vector3(14.0f, y0, 11.2f), new Vector3(9.6f, y0, 15.0f) },
                 comportamiento = PersonaEvacuando.ComportamientoAlarma.RutaAlterna,
                 rutaAlterna = new[] { new Vector3(14.0f, y0, 4.0f), new Vector3(24.0f, y0, -2.0f) },
-                velRutina = 2.2f, velEvacuacion = 3.8f, color = verde
+                velRutina = 2.2f, velEvacuacion = 3.8f, color = verde, skin = TipoSkinMinecraft.DinoVerde
             },
             new ConfigPersona {
                 nombre = "Persona_03_PB_PasilloEste",
@@ -216,7 +586,7 @@ public static class PobladorPersonas
                 posInicial = new Vector3(11.5f, y0, 6.0f),
                 rutina = new[] { new Vector3(11.5f, y0, 6.0f), new Vector3(19.0f, y0, 5.5f), new Vector3(28.0f, y0, 11.0f) },
                 comportamiento = PersonaEvacuando.ComportamientoAlarma.EvacuacionDirecta,
-                velRutina = 1.7f, velEvacuacion = 3.5f, color = gris
+                velRutina = 1.7f, velEvacuacion = 3.5f, color = gris, skin = TipoSkinMinecraft.HotDog
             },
 
             // ================= PRIMER PISO (5 personas) =================

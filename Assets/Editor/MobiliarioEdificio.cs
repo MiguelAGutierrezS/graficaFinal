@@ -1,4 +1,5 @@
 using TMPro;
+using Unity.AI.Navigation;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -73,11 +74,11 @@ public static class MobiliarioEdificio
         float xFinFilas = frenteEnXMin ? xMax - 2.45f : xMin + 2.45f;
         float largoZonaPupitres = Mathf.Abs(xFinFilas - xInicioFilas);
 
-        // Aulas largas (>= 10.5m) tienen mínimo 6 filas; el aula corta al final (~8m) mantiene 3-4 filas
+        // Aulas largas (>= 10.5m) tenían 6-8 filas -> se quita 1 fila (5-6); aula corta (~8m) baja 1 fila (min 2)
         int filas = anchoX >= 10.2f
             ? Mathf.Max(6, Mathf.FloorToInt(largoZonaPupitres / 1.12f) + 1)
             : Mathf.Clamp(Mathf.FloorToInt(largoZonaPupitres / 1.25f) + 1, 2, 4);
-        filas = Mathf.Min(filas, 8);
+        filas = Mathf.Clamp(filas - 1, 2, 7);
         float pasoX = filas > 1 ? largoZonaPupitres / (filas - 1) : 0f;
 
         // Margen mayor en el lado de la puerta (zMin si ventanaAlNorte, zMax si !ventanaAlNorte)
@@ -127,10 +128,11 @@ public static class MobiliarioEdificio
         float xFin = frenteEnXMin ? xMax - 2.45f : xMin + 2.45f;
         float largoZona = Mathf.Abs(xFin - xInicio);
 
+        // Laboratorios: se quita 1 fila de mesas y computadoras (de 6 pasa a 5, o de 3 a 2 en el lab corto)
         int numFilas = anchoX >= 10.2f
             ? Mathf.Max(6, Mathf.FloorToInt(largoZona / 1.25f) + 1)
             : Mathf.Clamp(Mathf.FloorToInt(largoZona / 1.45f) + 1, 2, 4);
-        numFilas = Mathf.Min(numFilas, 7);
+        numFilas = Mathf.Clamp(numFilas - 1, 2, 6);
         float pasoX = numFilas > 1 ? largoZona / (numFilas - 1) : 0f;
 
         // Mesas pegadas hasta las paredes de ambos lados (zMin y zMax), con pasillo central de 1.50m
@@ -214,19 +216,19 @@ public static class MobiliarioEdificio
 
             if (i == 1)
             {
-                // Hoja central sur abierta hacia la terraza (-X)
+                // Hoja central sur abrible/cerrable hacia la terraza (-X)
                 GameObject piv = CrearGrupo("EntTer_Puerta_Izq", est.transform, new Vector3(x, 0f, zm + 0.03f));
-                piv.transform.localRotation = Quaternion.Euler(0f, 75f, 0f);
-                CrearCaja("Hoja", piv.transform, new Vector3(0f, 1.17f, mod * 0.48f), new Vector3(0.05f, 2.32f, mod - 0.08f), matVidrioClaro, false);
+                CrearCaja("Hoja", piv.transform, new Vector3(0f, 1.17f, mod * 0.48f), new Vector3(0.05f, 2.32f, mod - 0.08f), matVidrioClaro, true);
                 CrearCaja("Marco", piv.transform, new Vector3(0f, 1.17f, mod * 0.94f), new Vector3(0.08f, 2.32f, 0.06f), matAluminio, false);
+                ConfigurarPuertaGiratoria(piv, 0f, 75f, true);
             }
             else if (i == 2)
             {
-                // Hoja central norte abierta hacia la terraza (-X)
+                // Hoja central norte abrible/cerrable hacia la terraza (-X)
                 GameObject piv = CrearGrupo("EntTer_Puerta_Der", est.transform, new Vector3(x, 0f, zm + mod - 0.03f));
-                piv.transform.localRotation = Quaternion.Euler(0f, -75f, 0f);
-                CrearCaja("Hoja", piv.transform, new Vector3(0f, 1.17f, -mod * 0.48f), new Vector3(0.05f, 2.32f, mod - 0.08f), matVidrioClaro, false);
+                CrearCaja("Hoja", piv.transform, new Vector3(0f, 1.17f, -mod * 0.48f), new Vector3(0.05f, 2.32f, mod - 0.08f), matVidrioClaro, true);
                 CrearCaja("Marco", piv.transform, new Vector3(0f, 1.17f, -mod * 0.94f), new Vector3(0.08f, 2.32f, 0.06f), matAluminio, false);
+                ConfigurarPuertaGiratoria(piv, 0f, -75f, true);
             }
             else
             {
@@ -276,18 +278,18 @@ public static class MobiliarioEdificio
 
             if (i == 1)
             {
-                // Puerta de vidrio abierta hacia el pasillo (+X) como en Foto 5 para entrar caminando
+                // Puerta de vidrio funcional del Auditorio
                 GameObject pivote = CrearGrupo("Aud_Puerta_Abierta_Pivote", estAud.transform, new Vector3(19.0f, 0f, zM + 0.04f));
-                pivote.transform.localRotation = Quaternion.Euler(0f, -68f, 0f);
-                CrearCaja("Aud_Puerta_Hoja", pivote.transform, new Vector3(0f, 1.17f, anchoMod * 0.48f), new Vector3(0.05f, 2.32f, anchoMod - 0.08f), matVidrioClaro, false);
+                CrearCaja("Aud_Puerta_Hoja", pivote.transform, new Vector3(0f, 1.17f, anchoMod * 0.48f), new Vector3(0.05f, 2.32f, anchoMod - 0.08f), matVidrioClaro, true);
                 CrearCaja("Aud_Puerta_Marco", pivote.transform, new Vector3(0f, 1.17f, anchoMod * 0.94f), new Vector3(0.08f, 2.32f, 0.06f), matAluminio, false);
+                ConfigurarPuertaGiratoria(pivote, 0f, -68f, true);
             }
             else if (i == 2)
             {
-                // Segunda hoja central abierta parcialmente hacia el interior para doble paso amplio
+                // Segunda hoja central funcional
                 GameObject pivote = CrearGrupo("Aud_Puerta2_Pivote", estAud.transform, new Vector3(19.0f, 0f, zM + anchoMod - 0.04f));
-                pivote.transform.localRotation = Quaternion.Euler(0f, 55f, 0f);
-                CrearCaja("Aud_Puerta2_Hoja", pivote.transform, new Vector3(0f, 1.17f, -anchoMod * 0.48f), new Vector3(0.05f, 2.32f, anchoMod - 0.08f), matVidrioClaro, false);
+                CrearCaja("Aud_Puerta2_Hoja", pivote.transform, new Vector3(0f, 1.17f, -anchoMod * 0.48f), new Vector3(0.05f, 2.32f, anchoMod - 0.08f), matVidrioClaro, true);
+                ConfigurarPuertaGiratoria(pivote, 0f, 55f, true);
             }
             else
             {
@@ -445,6 +447,22 @@ public static class MobiliarioEdificio
         CrearCaja("Tubo", v.transform, new Vector3(0f, 0.12f, 0f), new Vector3(0.06f, 0.25f, 0.06f), matMesaBlanca, false);
         CrearCaja("Aspa_1", v.transform, Vector3.zero, new Vector3(1.15f, 0.03f, 0.14f), matMesaBlanca, false);
         CrearCaja("Aspa_2", v.transform, Vector3.zero, new Vector3(0.14f, 0.03f, 1.15f), matMesaBlanca, false);
+    }
+
+    static void ConfigurarPuertaGiratoria(GameObject pivote, float angCerrar, float angAbrir, bool abiertaInicio)
+    {
+        NavMeshModifier mod = pivote.AddComponent<NavMeshModifier>();
+        mod.ignoreFromBuild = true;
+        mod.applyToChildren = true;
+
+        pivote.transform.localRotation = Quaternion.Euler(0f, abiertaInicio ? angAbrir : angCerrar, 0f);
+        PuertaInteractiva p = pivote.AddComponent<PuertaInteractiva>();
+        SerializedObject so = new SerializedObject(p);
+        so.FindProperty("tipo").enumValueIndex = (int)PuertaInteractiva.TipoMovimiento.Giratoria;
+        so.FindProperty("abiertaAlInicio").boolValue = abiertaInicio;
+        so.FindProperty("anguloCerrada").floatValue = angCerrar;
+        so.FindProperty("anguloAbierta").floatValue = angAbrir;
+        so.ApplyModifiedPropertiesWithoutUndo();
     }
 
     static GameObject CrearGrupo(string nombre, Transform padre, Vector3? posLocal = null)
