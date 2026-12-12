@@ -203,9 +203,9 @@ public static class ConstruirPlazaExterior
         CrearJardineraCuadrada("Jardinera_Arbol_Sombra", veg.transform, new Vector3(67.2f, 0f, 34.4f), 2.4f);
         CrearArbolFrondoso("Arbol_Sombra_Plaza", veg.transform, new Vector3(67.2f, 0f, 34.4f), 3.6f, 4.4f);
 
-        // Árboles altos a lo largo de la plaza (Fotos 1, 2, 3, 6)
-        CrearArbolFrondoso("Arbol_Plaza_Norte_1", veg.transform, new Vector3(13.5f, 0f, 25.0f), 6.2f, 4.2f);
-        CrearArbolFrondoso("Arbol_Plaza_Norte_2", veg.transform, new Vector3(26.5f, 0f, 23.2f), 6.6f, 4.4f);
+        // Árboles altos a lo largo de la plaza (separados de la fachada Norte Z = 21 para nunca atravesar muros)
+        CrearArbolFrondoso("Arbol_Plaza_Norte_1", veg.transform, new Vector3(13.5f, 0f, 27.6f), 6.2f, 3.2f);
+        CrearArbolFrondoso("Arbol_Plaza_Norte_2", veg.transform, new Vector3(27.5f, 0f, 27.8f), 6.4f, 3.2f);
         CrearArbolFrondoso("Arbol_Plaza_Cancha_1", veg.transform, new Vector3(40.0f, 0f, 37.5f), 4.4f, 2.9f);
         CrearArbolFrondoso("Arbol_Plaza_Cancha_2", veg.transform, new Vector3(58.0f, 0f, 37.5f), 5.6f, 3.8f);
         CrearArbolFrondoso("Arbol_Plaza_Este", veg.transform, new Vector3(70.5f, 0f, 36.2f), 5.8f, 3.6f);
@@ -593,8 +593,8 @@ public static class ConstruirPlazaExterior
         CrearToldoPasilloOeste("Toldo_Entrada_Puente", ent.transform, new Vector3(-15.0f, -0.22f, 9.5f), 5.8f, 3.4f, matCalaminaToldo, matBarandaTub, matBancaToldo, false);
         CrearToldoPasilloOeste("Toldo_Entrada_Norte", ent.transform, new Vector3(-15.0f, -0.22f, 18.8f), 12.8f, 3.4f, matCalaminaToldo, matBarandaTub, matBancaToldo, true);
 
-        CrearArbolFrondoso("Arbol_Entrada_Sur_1", ent.transform, new Vector3(-5.8f, -0.22f, 2.2f), 4.6f, 3.6f);
-        CrearArbolFrondoso("Arbol_Entrada_Sur_2", ent.transform, new Vector3(-4.2f, -0.22f, -1.8f), 5.2f, 4.0f);
+        CrearArbolFrondoso("Arbol_Entrada_Sur_1", ent.transform, new Vector3(-6.2f, -0.22f, 2.2f), 4.6f, 3.2f);
+        CrearArbolFrondoso("Arbol_Entrada_Sur_2", ent.transform, new Vector3(-6.0f, -0.22f, -2.2f), 5.2f, 3.4f);
     }
 
     static void CrearToldoPasilloOeste(string nombre, Transform padre, Vector3 centro, float largoZ, float anchoX, Material matCalamina, Material matMetal, Material matBanca, bool conBancas)

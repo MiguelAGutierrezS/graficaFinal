@@ -51,6 +51,15 @@ public class Fuego : MonoBehaviour
         if (luz != null) luz.enabled = false;
     }
 
+    public void ConfigurarComoPequenoApagable(float escalaIni = 0.72f, float escalaMax = 1.45f, float duracionCrec = 40f)
+    {
+        esFuegoGrande = false;
+        creceConElTiempo = true;
+        escalaInicial = escalaIni;
+        escalaMaxima = escalaMax;
+        duracionCrecimiento = duracionCrec;
+    }
+
     // La llama el evento "Al Iniciar Emergencia" del GestorEmergencia o PropagadorIncendio.
     public void Encender()
     {

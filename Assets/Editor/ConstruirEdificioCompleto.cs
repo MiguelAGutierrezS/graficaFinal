@@ -1196,6 +1196,27 @@ public static class ConstruirEdificioCompleto
         GameObject go = CrearGrupo("Propagacion_Incendio", raiz);
         PropagadorIncendio prop = go.AddComponent<PropagadorIncendio>();
 
+        GameObject prefabFuego = AssetDatabase.LoadAssetAtPath<GameObject>(RutaPrefabFuego);
+        float y0 = 0f, y1 = PasoPiso, y2 = PasoPiso * 2f, y3 = PasoPiso * 3f, y4 = PasoPiso * 4f;
+        Vector3[] puntosDinamicos =
+        {
+            // Planta Baja
+            new Vector3(16.0f, y0, 9.5f), new Vector3(31.0f, y0, 10.5f), new Vector3(44.0f, y0, 5.0f),
+            new Vector3(58.0f, y0, 5.0f), new Vector3(72.0f, y0, 6.0f), new Vector3(21.5f, y0, 15.5f),
+            // Primer Piso
+            new Vector3(24.0f, y1, 9.4f), new Vector3(44.5f, y1, 9.4f), new Vector3(56.0f, y1, 9.4f),
+            new Vector3(38.0f, y1, 15.5f), new Vector3(50.0f, y1, 4.2f), new Vector3(69.5f, y1, 15.0f),
+            // Segundo Piso
+            new Vector3(24.0f, y2, 9.4f), new Vector3(42.0f, y2, 9.4f), new Vector3(64.0f, y2, 9.4f),
+            new Vector3(12.0f, y2, 4.5f), new Vector3(39.0f, y2, 15.5f), new Vector3(62.0f, y2, 15.5f),
+            // Tercer Piso
+            new Vector3(24.0f, y3, 9.4f), new Vector3(42.0f, y3, 9.4f), new Vector3(64.0f, y3, 9.4f),
+            new Vector3(12.0f, y3, 15.5f), new Vector3(49.0f, y3, 15.5f), new Vector3(70.0f, y3, 15.5f),
+            // Cuarto Piso (Labs y Auditorio)
+            new Vector3(24.0f, y4, 9.4f), new Vector3(42.0f, y4, 9.4f), new Vector3(58.0f, y4, 9.4f),
+            new Vector3(12.0f, y4, 10.5f), new Vector3(38.0f, y4, 15.5f), new Vector3(52.0f, y4, 4.0f)
+        };
+
         SerializedObject so = new SerializedObject(prop);
         var pFocos = so.FindProperty("focosPropagacion");
         if (pFocos != null)
@@ -1203,6 +1224,15 @@ public static class ConstruirEdificioCompleto
             pFocos.arraySize = focosPropagacion.Count;
             for (int i = 0; i < focosPropagacion.Count; i++)
                 pFocos.GetArrayElementAtIndex(i).objectReferenceValue = focosPropagacion[i];
+        }
+        var pPref = so.FindProperty("prefabFuego");
+        if (pPref != null) pPref.objectReferenceValue = prefabFuego;
+        var pPts = so.FindProperty("puntosGeneracionDinamica");
+        if (pPts != null)
+        {
+            pPts.arraySize = puntosDinamicos.Length;
+            for (int i = 0; i < puntosDinamicos.Length; i++)
+                pPts.GetArrayElementAtIndex(i).vector3Value = puntosDinamicos[i];
         }
         var pRet = so.FindProperty("retardoInicial");
         if (pRet != null) pRet.floatValue = 6f;
