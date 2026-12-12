@@ -125,6 +125,9 @@ public static class ConstruirEdificioCompleto
         // 6B. Plaza exterior (Norte, Z > 21), zona de ajedrez, cancha con alambrado y parte trasera (Este, X > 82)
         ConstruirPlazaExterior.ConstruirPlazaYParteTrasera(raiz.transform);
 
+        // 6C. Parqueo de la facultad (Sur, Z < 0), motos con calamina, banderas, Caja y pasillo Biblioteca/CI Redes con rejas cerradas
+        ConstruirParqueoYPasilloPB.ConstruirTodo(raiz.transform);
+
         // 7. Extintores recogibles, Propagador de incendio y Ruta Bloqueada con NavMeshObstacle (carve)
         CrearExtintoresEdificio(raiz.transform);
         PropagadorIncendio propagador = CrearPropagadorIncendio(raiz.transform, fuegosPropagacion);
@@ -203,7 +206,7 @@ public static class ConstruirEdificioCompleto
 
         Vector3[] origenes = new Vector3[]
         {
-            new Vector3(52.0f, 0.0f, 11.5f),   // Planta Baja
+            new Vector3(52.0f, 0.0f, 4.5f),    // Planta Baja (Pasillo Biblioteca)
             new Vector3(40.8f, 3.7f, 13.5f),   // Primer Piso
             new Vector3(40.9f, 7.4f, 13.0f),   // Segundo Piso
             new Vector3(40.9f, 11.1f, 13.2f),  // Tercer Piso
@@ -316,6 +319,8 @@ public static class ConstruirEdificioCompleto
         CrearMuroHorizontalConVentana("Muro_Ext_Norte_AnexoCIInfo", exteriores.transform, 66.8f, 71.0f, FondoTotal, 67.6f, 70.0f, matPared, matMarco, matVidrioVentana);
         CrearMuroHorizontal("Muro_Ext_Norte_Bano", exteriores.transform, 76.2f, AnchoTotal, FondoTotal, matPared);
         CrearMuroVertical("Muro_Ext_Este_Bano", exteriores.transform, AnchoTotal, 13.8f, FondoTotal, matPared);
+        // Muro trasero de Planta Baja (línea negra del plano, cierra el fondo Este del pasillo)
+        CrearMuroVertical("Muro_Ext_Este_Trasero_PB", exteriores.transform, AnchoTotal, 0f, 13.8f, matPared);
 
         // Cuarto Izquierdo (X: 6.4..19.0, Z: 13.0..21.0)
         CrearMuroVertical("Muro_CuartoIzq_Oeste", interiores.transform, 6.4f, 13.0f, FondoTotal, matPared);
@@ -348,7 +353,8 @@ public static class ConstruirEdificioCompleto
         CrearMuroHorizontal("Muro_CIInfo_Sur", interiores.transform, 62.0f, 71.0f, 13.8f, matPared);
         CrearMuroVerticalConPuerta("Muro_CIInfo_Este", interiores.transform, 66.8f, 13.8f, FondoTotal, 18.2f, 19.6f, matPared, matMarco);
         CrearPuertaCorredizaVidrio("Muro_AnexoCIInfo_PuertaCorrediza", interiores.transform, 71.0f, 13.8f, FondoTotal, 15.4f, 18.8f, matPared, matMarco, matVidrioCorrediza);
-        CrearMuroHorizontalConPuerta("Muro_CIRedes_Sur", interiores.transform, 62.0f, 66.8f, 7.4f, 63.6f, 65.2f, matPared, matMarco, matPuertaMadera, true);
+        // Puerta CI Redes cerrada con reja de fierros (la construye ConstruirParqueoYPasilloPB)
+        CrearMuroHorizontalConPuerta("Muro_CIRedes_Sur", interiores.transform, 62.0f, 66.8f, 7.4f, 63.6f, 65.2f, matPared, matMarco, null, true);
         CrearMuroVertical("Muro_CIRedes_Quiosco_Divisor", interiores.transform, 66.8f, 7.4f, 13.8f, matPared);
         CrearMuroHorizontalConPuerta("Muro_Quiosco_Sur", interiores.transform, 66.8f, 71.0f, 7.4f, 68.2f, 69.7f, matPared, matMarco, matPuertaMadera, true);
         CrearMuroVertical("Muro_Quiosco_Este", interiores.transform, 71.0f, 7.4f, 13.8f, matPared);
@@ -356,6 +362,7 @@ public static class ConstruirEdificioCompleto
         // Baño Planta Baja (X: 76.2..82.0, Z: 13.8..21.0)
         CrearMuroVertical("Muro_Bano_Oeste", interiores.transform, 76.2f, 13.8f, FondoTotal, matPared);
         CrearMuroHorizontalConPuerta("Muro_Bano_Sur", interiores.transform, 76.2f, AnchoTotal, 13.8f, 78.3f, 79.8f, matPared, matMarco, matPuertaMadera, true);
+        MobiliarioEdificio.EquiparBano(mobiliario.transform, "Bano_PB", 76.2f, AnchoTotal, 13.8f, FondoTotal, true, true);
 
         // Losa de Techo (suelo del 2do piso) con hueco exacto en escaleras
         CrearLosaConHuecoEscalera("Losa_Techo_Piso2", estructura.transform, AlturaLibre, 0f, AnchoTotal, matLosa);
@@ -372,9 +379,7 @@ public static class ConstruirEdificioCompleto
 
         Vector2[] posPilares =
         {
-            new Vector2(21.8f, 10.6f), new Vector2(11.4f, 2.2f), new Vector2(22.2f, 2.2f),
-            new Vector2(38.0f, 2.2f), new Vector2(49.5f, 2.2f), new Vector2(60.5f, 2.2f),
-            new Vector2(69.5f, 2.2f), new Vector2(77.5f, 2.2f)
+            new Vector2(21.8f, 10.6f), new Vector2(11.4f, 2.2f), new Vector2(22.2f, 2.2f)
         };
         for (int i = 0; i < posPilares.Length; i++)
             CrearPilarCircular($"Pilar_Circular_{i + 1}", pilares.transform, posPilares[i].x, posPilares[i].y, 0.95f, AlturaLibre, matPilar);
@@ -523,7 +528,9 @@ public static class ConstruirEdificioCompleto
         GameObject emergencia = CrearGrupo($"Emergencia_{nombreNivel}", nivel.transform);
 
         // Cuerpo principal ampliado (X: 19..82) + Ascensores frente a escaleras
-        ConstruirInteriorEstandar(estructura.transform, mobiliario.transform, etiquetas.transform, baseAula, false, false, esCuartoPisoLabsYAuditorio, esCuartoPisoLabsYAuditorio);
+        // Zona de descanso junto al baño SOLO en Pisos 1 y 2; en Pisos 3 y 4 se rellena con Aula / Laboratorio
+        bool conZonaDescanso = indicePiso <= 2;
+        ConstruirInteriorEstandar(estructura.transform, mobiliario.transform, etiquetas.transform, baseAula, false, conZonaDescanso, esCuartoPisoLabsYAuditorio, esCuartoPisoLabsYAuditorio);
         ConstruirBloqueAscensores(ascensores.transform, $"P{indicePiso}", false);
 
         // Muros exteriores del ala Oeste sobre la terraza (X: 0..19)
@@ -663,10 +670,28 @@ public static class ConstruirEdificioCompleto
 
         if (conSillasZonaAbierta)
         {
-            CrearBancaMadera("Silla_ZonaAbierta_1", mobiliario, new Vector3(67.6f, 0f, 16.4f), new Vector3(1.5f, 0.55f, 6.8f), matMadera);
-            CrearBancaMadera("Silla_ZonaAbierta_2", mobiliario, new Vector3(71.0f, 0f, 16.4f), new Vector3(1.5f, 0.55f, 6.8f), matMadera);
-            CrearBancaMadera("Silla_ZonaAbierta_3", mobiliario, new Vector3(74.4f, 0f, 16.4f), new Vector3(1.5f, 0.55f, 6.8f), matMadera);
+            // Pisos 1 y 2: zona abierta de descanso junto al baño (Fotos 6 y 7)
+            MobiliarioEdificio.ConstruirZonaDescansoPiso(estructura, mobiliario, 65.6f, 76.2f, 11.4f, FondoTotal);
         }
+        else
+        {
+            // Pisos 3 y 4: rellenar ese espacio con un Aula (Piso 3) o un Laboratorio (Piso 4)
+            CrearMuroHorizontalConPuerta("Muro_ZonaExtra_Sur", intl.transform, 65.6f, 76.2f, 11.4f, 67.2f, 68.6f, matPared, matMarco, matPuertaMadera, true);
+            if (esLaboratorio)
+            {
+                MobiliarioEdificio.EquiparLaboratorio(mobiliario, $"Lab_{baseAula + 8}", 65.7f, 76.1f, 11.5f, 20.8f, true, false);
+                CrearEtiqueta("Label_Extra", etiquetas, $"LAB {baseAula + 8}", new Vector3(70.9f, 2.8f, 16.2f), 0f);
+            }
+            else
+            {
+                MobiliarioEdificio.EquiparAula(mobiliario, $"Aula_{baseAula + 10}", 65.7f, 76.1f, 11.5f, 20.8f, true, false);
+                CrearEtiqueta("Label_Extra", etiquetas, $"AULA {baseAula + 10}", new Vector3(70.9f, 2.8f, 16.2f), 0f);
+            }
+        }
+
+        // Baños completos en todos los pisos: Hombres (con urinarios) y Mujeres (sin urinarios, mesón hasta el final)
+        MobiliarioEdificio.EquiparBano(mobiliario, $"BanoM_{baseAula}", 76.2f, AnchoTotal, 11.4f, FondoTotal, true, true);
+        MobiliarioEdificio.EquiparBano(mobiliario, $"BanoF_{baseAula}", 76.2f, AnchoTotal, 0.0f, 7.4f, false, false);
 
         CrearCaja("Escritorio_Dir1", mobiliario, new Vector3(22.0f, 0.4f, 3.2f), new Vector3(2.2f, 0.8f, 1.0f), matMadera);
 
@@ -1289,7 +1314,7 @@ public static class ConstruirEdificioCompleto
             SerializedProperty prop = so.FindProperty("limites");
             if (prop != null)
             {
-                prop.boundsValue = new Bounds(new Vector3(44f, 12f, 20.0f), new Vector3(132f, 44f, 92f));
+                prop.boundsValue = new Bounds(new Vector3(44f, 12f, 12.0f), new Vector3(132f, 44f, 112f));
                 so.ApplyModifiedProperties();
                 EditorUtility.SetDirty(limite);
             }

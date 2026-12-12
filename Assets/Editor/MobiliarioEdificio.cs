@@ -1,3 +1,4 @@
+using System.IO;
 using TMPro;
 using Unity.AI.Navigation;
 using UnityEditor;
@@ -17,6 +18,9 @@ public static class MobiliarioEdificio
     static Material matMesaBlanca, matSillaAzul, matMetalGris, matCortinaAzul, matCortinaRoja;
     static Material matPizarra, matProyeccion, matPcNegro, matPantallaEncendida, matAluminio, matRojoGabinete, matVidrioClaro;
     static Material matMacBlanco, matPantallaMac;
+    static Material matGranito, matEspejo, matCeramicaBlanca, matMetalCromado, matMaderaOscura;
+    static Material matAzulDescanso, matGuindoDescanso, matVidrioEsmerilado, matCorcho;
+    static Material matBasuraAmarillo, matBasuraVerde;
 
     public static void CargarMateriales()
     {
@@ -34,6 +38,65 @@ public static class MobiliarioEdificio
         matVidrioClaro = ObtenerOCrearVidrio("Mat_Vidrio_Auditorio", new Color(0.70f, 0.86f, 0.94f, 0.32f));
         matMacBlanco = ObtenerOCrear("Mat_iMac_Blanco", new Color(0.95f, 0.96f, 0.97f), 0.15f, 0.65f);
         matPantallaMac = ObtenerOCrear("Mat_iMac_Pantalla", new Color(0.18f, 0.55f, 0.86f), 0.1f, 0.75f, new Color(0.14f, 0.38f, 0.68f));
+
+        matGranito = ObtenerOCrearGranito();
+        matEspejo = ObtenerOCrear("Mat_Espejo_Bano", new Color(0.82f, 0.88f, 0.92f), 0.92f, 0.96f);
+        matCeramicaBlanca = ObtenerOCrear("Mat_Ceramica_Blanca", new Color(0.96f, 0.96f, 0.97f), 0.05f, 0.78f);
+        matMetalCromado = ObtenerOCrear("Mat_Metal_Cromado", new Color(0.80f, 0.82f, 0.85f), 0.88f, 0.85f);
+        matMaderaOscura = ObtenerOCrear("Mat_Madera_BancaDescanso", new Color(0.44f, 0.24f, 0.12f), 0.05f, 0.45f);
+        matAzulDescanso = ObtenerOCrear("Mat_Pared_AzulDescanso", new Color(0.02f, 0.44f, 0.76f), 0f, 0.22f);
+        matGuindoDescanso = ObtenerOCrear("Mat_Pared_Guindo", new Color(0.62f, 0.14f, 0.24f), 0f, 0.22f);
+        matVidrioEsmerilado = ObtenerOCrearVidrio("Mat_Vidrio_Esmerilado", new Color(0.56f, 0.78f, 0.76f, 0.72f));
+        matCorcho = ObtenerOCrear("Mat_Corcho_Terraza", new Color(0.64f, 0.48f, 0.30f), 0f, 0.12f);
+        matBasuraAmarillo = ObtenerOCrear("Mat_Basura_Amarillo", new Color(0.92f, 0.76f, 0.12f), 0f, 0.35f);
+        matBasuraVerde = ObtenerOCrear("Mat_Basura_Verde", new Color(0.10f, 0.54f, 0.26f), 0f, 0.35f);
+    }
+
+    static Material ObtenerOCrearGranito()
+    {
+        string rutaTex = $"{CarpetaMat}/Tex_Granito_Meson.png";
+        Texture2D tex = AssetDatabase.LoadAssetAtPath<Texture2D>(rutaTex);
+        if (tex == null)
+        {
+            if (!AssetDatabase.IsValidFolder(CarpetaMat))
+            {
+                if (!AssetDatabase.IsValidFolder("Assets/Materiales")) AssetDatabase.CreateFolder("Assets", "Materiales");
+                AssetDatabase.CreateFolder("Assets/Materiales", "Edificio");
+            }
+            int w = 128, h = 128;
+            Texture2D t = new Texture2D(w, h, TextureFormat.RGBA32, true);
+            var rnd = new System.Random(42);
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    float v = (float)rnd.NextDouble();
+                    Color c = v < 0.25f ? new Color(0.18f, 0.19f, 0.20f)
+                            : v < 0.65f ? new Color(0.52f, 0.52f, 0.50f)
+                            : new Color(0.80f, 0.80f, 0.78f);
+                    t.SetPixel(x, y, c);
+                }
+            }
+            t.Apply();
+            File.WriteAllBytes(rutaTex, t.EncodeToPNG());
+            Object.DestroyImmediate(t);
+            AssetDatabase.ImportAsset(rutaTex);
+            tex = AssetDatabase.LoadAssetAtPath<Texture2D>(rutaTex);
+        }
+
+        string rutaMat = $"{CarpetaMat}/Mat_Granito_Meson.mat";
+        Material mat = AssetDatabase.LoadAssetAtPath<Material>(rutaMat);
+        if (mat == null)
+        {
+            Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            mat = new Material(sh);
+            AssetDatabase.CreateAsset(mat, rutaMat);
+        }
+        if (mat.HasProperty("_BaseMap")) { mat.SetTexture("_BaseMap", tex); mat.SetTextureScale("_BaseMap", new Vector2(4f, 1f)); }
+        if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", Color.white);
+        if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.72f);
+        EditorUtility.SetDirty(mat);
+        return mat;
     }
 
     // =========================================================================
@@ -188,9 +251,9 @@ public static class MobiliarioEdificio
     }
 
     // =========================================================================
-    // 2B. ENTRADA VIDRIADA DEL 2DO PISO HACIA LA TERRAZA (NUEVA FOTO 2)
-    //     Mampara completa de aluminio y vidrio de 4 hojas, puertas abiertas,
-    //     cartelera en pared izquierda y basurero en pared derecha.
+    // 2B. ENTRADA VIDRIADA DEL 1ER PISO HACIA LA TERRAZA / AZOTEA (FOTO 8)
+    //     4 hojas de vidrio con marcos aluminio, tragaluz superior, puertas laterales
+    //     esmeriladas celeste-verdoso (CPD y UAGD) con escudos y cartelera de corcho.
     // =========================================================================
     public static void ConstruirEntradaTerrazaVidrio(Transform padreEstructura, Transform padreMobiliario)
     {
@@ -203,10 +266,9 @@ public static class MobiliarioEdificio
         float zMax = 11.4f; // 4.0 m de ancho de pasillo
         float mod = 1.0f;   // 4 hojas de 1.0 m
 
-        // Travesaños horizontales de aluminio (a 2.35 m y 3.45 m)
+        // Travesaños horizontales de aluminio (a 2.35 m y 3.45 m) y poste central vertical
         CrearCaja("EntTer_MarcoMedio", est.transform, new Vector3(x, 2.35f, 9.4f), new Vector3(0.12f, 0.08f, 4.0f), matAluminio, false);
         CrearCaja("EntTer_MarcoSup", est.transform, new Vector3(x, 3.45f, 9.4f), new Vector3(0.12f, 0.08f, 4.0f), matAluminio, false);
-        // Tragaluz superior transparente
         CrearCaja("EntTer_Tragaluz", est.transform, new Vector3(x, 2.90f, 9.4f), new Vector3(0.04f, 1.02f, 3.9f), matVidrioClaro, false);
 
         for (int i = 0; i < 4; i++)
@@ -219,7 +281,10 @@ public static class MobiliarioEdificio
                 // Hoja central sur abrible/cerrable hacia la terraza (-X)
                 GameObject piv = CrearGrupo("EntTer_Puerta_Izq", est.transform, new Vector3(x, 0f, zm + 0.03f));
                 CrearCaja("Hoja", piv.transform, new Vector3(0f, 1.17f, mod * 0.48f), new Vector3(0.05f, 2.32f, mod - 0.08f), matVidrioClaro, true);
-                CrearCaja("Marco", piv.transform, new Vector3(0f, 1.17f, mod * 0.94f), new Vector3(0.08f, 2.32f, 0.06f), matAluminio, false);
+                CrearCaja("Marco_Ext", piv.transform, new Vector3(0f, 1.17f, mod * 0.94f), new Vector3(0.08f, 2.32f, 0.06f), matAluminio, false);
+                CrearCaja("Marco_Sup", piv.transform, new Vector3(0f, 2.30f, mod * 0.48f), new Vector3(0.08f, 0.06f, mod - 0.04f), matAluminio, false);
+                CrearCaja("Marco_Inf", piv.transform, new Vector3(0f, 0.05f, mod * 0.48f), new Vector3(0.08f, 0.08f, mod - 0.04f), matAluminio, false);
+                CrearCaja("Manija", piv.transform, new Vector3(0.05f, 1.08f, mod * 0.85f), new Vector3(0.05f, 0.36f, 0.03f), matPcNegro, false);
                 ConfigurarPuertaGiratoria(piv, 0f, 75f, true);
             }
             else if (i == 2)
@@ -227,21 +292,231 @@ public static class MobiliarioEdificio
                 // Hoja central norte abrible/cerrable hacia la terraza (-X)
                 GameObject piv = CrearGrupo("EntTer_Puerta_Der", est.transform, new Vector3(x, 0f, zm + mod - 0.03f));
                 CrearCaja("Hoja", piv.transform, new Vector3(0f, 1.17f, -mod * 0.48f), new Vector3(0.05f, 2.32f, mod - 0.08f), matVidrioClaro, true);
-                CrearCaja("Marco", piv.transform, new Vector3(0f, 1.17f, -mod * 0.94f), new Vector3(0.08f, 2.32f, 0.06f), matAluminio, false);
+                CrearCaja("Marco_Ext", piv.transform, new Vector3(0f, 1.17f, -mod * 0.94f), new Vector3(0.08f, 2.32f, 0.06f), matAluminio, false);
+                CrearCaja("Marco_Sup", piv.transform, new Vector3(0f, 2.30f, -mod * 0.48f), new Vector3(0.08f, 0.06f, mod - 0.04f), matAluminio, false);
+                CrearCaja("Marco_Inf", piv.transform, new Vector3(0f, 0.05f, -mod * 0.48f), new Vector3(0.08f, 0.08f, mod - 0.04f), matAluminio, false);
+                CrearCaja("Manija", piv.transform, new Vector3(0.05f, 1.08f, -mod * 0.85f), new Vector3(0.05f, 0.36f, 0.03f), matPcNegro, false);
                 ConfigurarPuertaGiratoria(piv, 0f, -75f, true);
             }
             else
             {
-                // Paños laterales fijos de vidrio con afiches informativos
+                // Hojas laterales fijas con marco perimetral de aluminio (Foto 8)
                 CrearCaja($"EntTer_Vidrio_{i}", est.transform, new Vector3(x, 1.17f, zm + mod * 0.5f), new Vector3(0.05f, 2.32f, mod - 0.08f), matVidrioClaro, true);
-                CrearCaja($"EntTer_Afiche_{i}", est.transform, new Vector3(x + 0.03f, 1.48f, zm + mod * 0.5f), new Vector3(0.01f, 0.45f, 0.34f), matMesaBlanca, false);
+                CrearCaja($"EntTer_Inf_{i}", est.transform, new Vector3(x, 0.05f, zm + mod * 0.5f), new Vector3(0.08f, 0.08f, mod), matAluminio, false);
             }
         }
         CrearCaja("EntTer_Perfil_Final", est.transform, new Vector3(x, 1.75f, zMax), new Vector3(0.12f, 3.5f, 0.07f), matAluminio, false);
 
-        // Cartelera de corcho en pared izquierda (Sur Z=7.52) y basurero azul en pared derecha (Norte Z=11.15) como en la foto
-        CrearCaja("Cartelera_Pasillo_Terraza", mob.transform, new Vector3(20.6f, 1.60f, 7.52f), new Vector3(1.50f, 1.05f, 0.06f), matMesaBlanca, false);
-        CrearCaja("Basurero_Pasillo_Terraza", mob.transform, new Vector3(19.8f, 0.35f, 11.05f), new Vector3(0.45f, 0.70f, 0.45f), matSillaAzul, true);
+        // Pared izquierda (Sur Z=7.52): mampara de vidrio esmerilado celeste-verdoso CPD + cartelera de corcho (Foto 8)
+        CrearCaja("VidrioEsm_Izq_CPD", mob.transform, new Vector3(20.4f, 1.18f, 7.53f), new Vector3(2.4f, 2.34f, 0.05f), matVidrioEsmerilado, false);
+        CrearCaja("Manija_CPD", mob.transform, new Vector3(21.1f, 1.08f, 7.58f), new Vector3(0.04f, 0.42f, 0.06f), matPcNegro, false);
+        CrearCaja("Escudo_CPD_1", mob.transform, new Vector3(19.9f, 1.32f, 7.57f), new Vector3(0.45f, 0.52f, 0.02f), matSillaAzul, false);
+        CrearEtiqueta("Label_CPD", mob.transform, "CPD", new Vector3(21.2f, 2.58f, 7.55f), 180f, 1.5f, new Color(0.14f, 0.42f, 0.72f));
+
+        // Cartelera grande de corcho con afiches a la izquierda (Foto 8)
+        CrearCaja("Cartelera_Corcho_Terraza", mob.transform, new Vector3(22.4f, 1.55f, 7.54f), new Vector3(1.35f, 1.55f, 0.06f), matCorcho, false);
+        CrearCaja("Afiche_Corcho_1", mob.transform, new Vector3(22.15f, 1.80f, 7.58f), new Vector3(0.32f, 0.42f, 0.01f), matMesaBlanca, false);
+        CrearCaja("Afiche_Corcho_2", mob.transform, new Vector3(22.65f, 1.45f, 7.58f), new Vector3(0.36f, 0.46f, 0.01f), matMesaBlanca, false);
+        CrearCaja("Afiche_Corcho_3", mob.transform, new Vector3(22.25f, 1.15f, 7.58f), new Vector3(0.34f, 0.38f, 0.01f), matMesaBlanca, false);
+
+        // Pared derecha (Norte Z=11.27): mampara de vidrio esmerilado UAGD + escudos + cartel azul (Foto 8)
+        CrearCaja("VidrioEsm_Der_UAGD", mob.transform, new Vector3(20.6f, 1.18f, 11.27f), new Vector3(2.8f, 2.34f, 0.05f), matVidrioEsmerilado, false);
+        CrearCaja("Manija_UAGD", mob.transform, new Vector3(21.3f, 1.08f, 11.22f), new Vector3(0.04f, 0.42f, 0.06f), matPcNegro, false);
+        CrearCaja("Escudo_UAGD_1", mob.transform, new Vector3(20.0f, 1.32f, 11.23f), new Vector3(0.45f, 0.52f, 0.02f), matSillaAzul, false);
+        CrearCaja("Escudo_UAGD_2", mob.transform, new Vector3(20.8f, 1.32f, 11.23f), new Vector3(0.45f, 0.52f, 0.02f), matSillaAzul, false);
+        CrearCaja("Afiche_Dedtef", mob.transform, new Vector3(21.6f, 1.98f, 11.23f), new Vector3(0.42f, 0.34f, 0.02f), matSillaAzul, false);
+        CrearEtiqueta("Label_UAGD", mob.transform, "UAGD", new Vector3(21.5f, 2.58f, 11.25f), 0f, 1.5f, new Color(0.14f, 0.42f, 0.72f));
+
+        // Basurero amarillo (izq) y basurero verde (der) afuera en la terraza frente al vidrio (Foto 8)
+        CrearCaja("Basurero_Terraza_Amarillo", mob.transform, new Vector3(17.6f, 0.42f, 8.1f), new Vector3(0.45f, 0.84f, 0.45f), matBasuraAmarillo, true);
+        CrearCaja("Basurero_Terraza_Verde", mob.transform, new Vector3(17.6f, 0.42f, 10.7f), new Vector3(0.45f, 0.84f, 0.45f), matBasuraVerde, true);
+    }
+
+    // =========================================================================
+    // 2C. BAÑOS COMPLETOS (FOTOS 1, 2, 3, 4 Y 5)
+    //     Hombres: mesón de granito con lavamanos/espejos + 2 urinarios al fondo.
+    //     Mujeres: sin urinarios, mesón de granito + espejos hasta el final de la pared.
+    //     En ambos: 4 cubículos con puertas de aluminio e inodoros, bebedero y puerta de limpieza.
+    // =========================================================================
+    public static void EquiparBano(Transform padre, string nombre, float xMin, float xMax, float zMin, float zMax, bool entradaAlSur, bool esHombres)
+    {
+        CargarMateriales();
+        GameObject g = CrearGrupo($"Equip_{nombre}", padre);
+
+        float fondoZ = zMax - zMin;
+        float zEntrada = entradaAlSur ? zMin : zMax;
+        float zFondo = entradaAlSur ? zMax : zMin;
+        float dirAdentro = entradaAlSur ? 1f : -1f;
+
+        // 1. Entrada del baño (Foto 1): bebedero metálico y puerta de limpieza con persianas de aluminio
+        float zVest = zEntrada + dirAdentro * 0.45f;
+        CrearBebedero(g.transform, "Bebedero_Bano", new Vector3(xMax - 0.55f, 0f, zVest));
+        CrearArmarioLimpieza(g.transform, "Armario_Limpieza", new Vector3(xMin + 0.55f, 0f, zEntrada + dirAdentro * 0.14f), entradaAlSur ? 0f : 180f);
+
+        // 2. Mesón largo de granito + lavamanos + espejos en pared Oeste (X = xMin + 0.35, Foto 2)
+        float zInicioMeson = zEntrada + dirAdentro * 1.45f;
+        // En Hombres deja 1.65m al fondo para los 2 urinarios; en Mujeres llega hasta el final de la pared!
+        float zFinMeson = esHombres ? (zFondo - dirAdentro * 1.75f) : (zFondo - dirAdentro * 0.18f);
+        float largoMeson = Mathf.Abs(zFinMeson - zInicioMeson);
+        float zCentroMeson = (zInicioMeson + zFinMeson) * 0.5f;
+
+        CrearCaja("Meson_Granito", g.transform, new Vector3(xMin + 0.38f, 0.84f, zCentroMeson), new Vector3(0.62f, 0.08f, largoMeson), matGranito, true);
+
+        int numLavamanos = esHombres ? Mathf.Clamp(Mathf.FloorToInt(largoMeson / 1.35f), 3, 4)
+                                     : Mathf.Clamp(Mathf.FloorToInt(largoMeson / 1.30f), 4, 5);
+        for (int i = 0; i < numLavamanos; i++)
+        {
+            float t = (i + 0.5f) / numLavamanos;
+            float zl = Mathf.Lerp(zInicioMeson, zFinMeson, t);
+            // Lavamanos ovalado blanco + grifo metálico + soporte/tubo debajo
+            CrearCaja($"Lavamanos_{i + 1}", g.transform, new Vector3(xMin + 0.38f, 0.885f, zl), new Vector3(0.36f, 0.03f, 0.46f), matCeramicaBlanca, false);
+            CrearCaja($"Grifo_{i + 1}", g.transform, new Vector3(xMin + 0.18f, 0.96f, zl), new Vector3(0.14f, 0.14f, 0.04f), matMetalCromado, false);
+            CrearCaja($"Soporte_{i + 1}", g.transform, new Vector3(xMin + 0.32f, 0.68f, zl), new Vector3(0.44f, 0.06f, 0.05f), matAluminio, false);
+            // Espejo rectangular con marco de aluminio encima del lavamanos (Foto 2)
+            CrearCaja($"Espejo_Marco_{i + 1}", g.transform, new Vector3(xMin + 0.13f, 1.58f, zl), new Vector3(0.03f, 0.96f, 0.72f), matAluminio, false);
+            CrearCaja($"Espejo_{i + 1}", g.transform, new Vector3(xMin + 0.15f, 1.58f, zl), new Vector3(0.02f, 0.90f, 0.66f), matEspejo, false);
+        }
+
+        // Urinarios blancos al fondo SOLO en baño de hombres (Foto 2)
+        if (esHombres)
+        {
+            for (int u = 0; u < 2; u++)
+            {
+                float zu = zFondo - dirAdentro * (0.48f + u * 0.68f);
+                CrearCaja($"Urinario_Cuerpo_{u + 1}", g.transform, new Vector3(xMin + 0.28f, 0.86f, zu), new Vector3(0.32f, 0.68f, 0.36f), matCeramicaBlanca, true);
+                CrearCaja($"Urinario_Valvula_{u + 1}", g.transform, new Vector3(xMin + 0.16f, 1.32f, zu), new Vector3(0.08f, 0.10f, 0.08f), matMetalCromado, false);
+            }
+        }
+
+        // 3. Cubículos con puertas de aluminio e inodoros en pared Este (X = xMax - 0.15, Fotos 3 y 5)
+        float zInicioCub = zEntrada + dirAdentro * 1.45f;
+        float zFinCub = zFondo - dirAdentro * 0.25f;
+        float largoCubs = Mathf.Abs(zFinCub - zInicioCub);
+        int numCubiculos = Mathf.Clamp(Mathf.FloorToInt(largoCubs / 1.35f), 3, 4);
+        float pasoCub = largoCubs / numCubiculos;
+        float profCub = 1.55f;
+        float xFrenteCub = xMax - profCub;
+
+        for (int c = 0; c < numCubiculos; c++)
+        {
+            float zA = zInicioCub + dirAdentro * (c * pasoCub);
+            float zB = zInicioCub + dirAdentro * ((c + 1) * pasoCub);
+            float zC = (zA + zB) * 0.5f;
+
+            // División lateral blanca elevada 15cm del suelo (Foto 3)
+            CrearCaja($"Cubiculo_Div_{c + 1}", g.transform, new Vector3(xMax - profCub * 0.5f, 1.15f, zA), new Vector3(profCub, 2.02f, 0.06f), matCeramicaBlanca, true);
+            // Pilastra frontal de aluminio + puerta de cubículo blanca con travesaño plateado (Fotos 3 y 5)
+            CrearCaja($"Cubiculo_Poste_{c + 1}", g.transform, new Vector3(xFrenteCub, 1.08f, zA), new Vector3(0.08f, 2.16f, 0.08f), matAluminio, false);
+
+            float anchoPuerta = pasoCub - 0.24f;
+            GameObject piv = CrearGrupo($"Cubiculo_Puerta_{c + 1}", g.transform, new Vector3(xFrenteCub, 0f, zA + dirAdentro * 0.12f));
+            CrearCaja("Hoja_Blanca", piv.transform, new Vector3(0f, 1.12f, dirAdentro * anchoPuerta * 0.5f), new Vector3(0.04f, 1.94f, anchoPuerta), matCeramicaBlanca, true);
+            CrearCaja("Travesano_Alum", piv.transform, new Vector3(-0.025f, 1.12f, dirAdentro * anchoPuerta * 0.5f), new Vector3(0.02f, 0.07f, anchoPuerta), matAluminio, false);
+            ConfigurarPuertaGiratoria(piv, 0f, entradaAlSur ? -75f : 75f, c == 0);
+
+            // Inodoro blanco + pulsador cromado en la pared trasera (Foto 5)
+            CrearInodoro(g.transform, $"Inodoro_{c + 1}", new Vector3(xMax - 0.45f, 0f, zC));
+        }
+        // Dintel superior común de aluminio sobre las cabinas
+        CrearCaja("Cubiculos_Dintel", g.transform, new Vector3(xFrenteCub, 2.18f, (zInicioCub + zFinCub) * 0.5f), new Vector3(0.09f, 0.08f, largoCubs), matAluminio, false);
+    }
+
+    static void CrearInodoro(Transform padre, string nombre, Vector3 pos)
+    {
+        GameObject ino = CrearGrupo(nombre, padre, pos);
+        CrearCaja("Base", ino.transform, new Vector3(0.06f, 0.18f, 0f), new Vector3(0.32f, 0.36f, 0.28f), matCeramicaBlanca, true);
+        CrearCaja("Taza", ino.transform, new Vector3(-0.04f, 0.38f, 0f), new Vector3(0.46f, 0.12f, 0.38f), matCeramicaBlanca, false);
+        CrearCaja("Tapa_Abierta", ino.transform, new Vector3(0.18f, 0.64f, 0f), new Vector3(0.05f, 0.42f, 0.36f), matCeramicaBlanca, false);
+        // Pulsador cromado de descarga en la pared (Foto 5)
+        CrearCaja("Pulsador_Descarga", ino.transform, new Vector3(0.30f, 0.96f, 0f), new Vector3(0.03f, 0.12f, 0.14f), matMetalCromado, false);
+    }
+
+    static void CrearBebedero(Transform padre, string nombre, Vector3 pos)
+    {
+        GameObject b = CrearGrupo(nombre, padre, pos);
+        CrearCaja("Cuerpo_Acero", b.transform, new Vector3(0f, 0.52f, 0f), new Vector3(0.40f, 1.04f, 0.40f), matAluminio, true);
+        CrearCaja("Pileta", b.transform, new Vector3(0f, 1.05f, 0f), new Vector3(0.36f, 0.04f, 0.36f), matCeramicaBlanca, false);
+        CrearCaja("Grifo_Agua", b.transform, new Vector3(0.08f, 1.16f, 0f), new Vector3(0.04f, 0.18f, 0.04f), matMetalCromado, false);
+    }
+
+    static void CrearArmarioLimpieza(Transform padre, string nombre, Vector3 pos, float rotY)
+    {
+        GameObject a = CrearGrupo(nombre, padre, pos);
+        a.transform.localRotation = Quaternion.Euler(0f, rotY, 0f);
+        CrearCaja("Marco_Limpieza", a.transform, new Vector3(0f, 1.15f, 0f), new Vector3(1.10f, 2.30f, 0.08f), matAluminio, false);
+        for (int i = 0; i < 12; i++)
+        {
+            float y = 0.18f + i * 0.175f;
+            CrearCaja($"Persiana_{i}", a.transform, new Vector3(0f, y, 0.03f), new Vector3(1.02f, 0.06f, 0.04f), matMetalGris, false);
+        }
+    }
+
+    // =========================================================================
+    // 2D. ZONA DE DESCANSO JUNTO AL BAÑO — SOLO PISOS 1 Y 2 (FOTOS 6 Y 7)
+    //     Pared azul intensa, antepecho guindo, barra larga de estudio con banca,
+    //     bancas dobles de listones de madera oscura, gabinete rojo y basurero rojo.
+    // =========================================================================
+    public static void ConstruirZonaDescansoPiso(Transform padreEstructura, Transform padreMobiliario, float xMin, float xMax, float zMin, float zMax)
+    {
+        CargarMateriales();
+        GameObject g = CrearGrupo("Zona_Descanso_Piso", padreMobiliario);
+
+        float zCentro = (zMin + zMax) * 0.5f;
+        float largoZ = zMax - zMin;
+
+        // Revestimiento AZUL intenso en la pared Este hacia el baño (X = xMax - 0.12, Fotos 6 y 7)
+        CrearCaja("Pared_Azul_Descanso", g.transform, new Vector3(xMax - 0.13f, 1.75f, zCentro), new Vector3(0.04f, 3.50f, largoZ - 0.1f), matAzulDescanso, false);
+
+        // Antepecho y columna ROJO GUINDO bajo las ventanas Norte (Z = zMax - 0.13, Foto 7)
+        CrearCaja("Antepecho_Guindo_Norte", g.transform, new Vector3((xMin + xMax) * 0.5f, 0.52f, zMax - 0.13f), new Vector3(xMax - xMin - 0.1f, 1.05f, 0.05f), matGuindoDescanso, false);
+        CrearCaja("Columna_Guindo_Norte", g.transform, new Vector3((xMin + xMax) * 0.5f, 1.75f, zMax - 0.14f), new Vector3(0.45f, 3.50f, 0.08f), matGuindoDescanso, false);
+
+        // Barra larga de estudio pegada a la pared azul + banca larga delante (Fotos 6 y 7)
+        float largoBarra = largoZ - 1.4f;
+        CrearCaja("Barra_Estudio_Tablero", g.transform, new Vector3(xMax - 0.52f, 0.78f, zCentro), new Vector3(0.68f, 0.06f, largoBarra), matMetalGris, true);
+        for (int i = 0; i < 4; i++)
+        {
+            float zp = Mathf.Lerp(zMin + 0.9f, zMax - 0.9f, i / 3f);
+            CrearCaja($"Barra_Pata_{i}", g.transform, new Vector3(xMax - 0.52f, 0.39f, zp), new Vector3(0.62f, 0.78f, 0.06f), matAluminio, false);
+        }
+        CrearBancaListonesMadera("Banca_Barra_Azul", g.transform, new Vector3(xMax - 1.25f, 0f, zCentro), 0.42f, largoBarra);
+
+        // 2 Bancas dobles largas de listones de madera oscura con patas metálicas en el centro (Fotos 6 y 7)
+        CrearBancaListonesMadera("Banca_Descanso_Centro_1", g.transform, new Vector3(xMin + 5.2f, 0f, zCentro + 0.5f), 0.92f, 5.4f);
+        CrearBancaListonesMadera("Banca_Descanso_Centro_2", g.transform, new Vector3(xMin + 1.8f, 0f, zCentro + 0.8f), 0.55f, 5.0f);
+
+        // Mesita de estudio con banquito al frente (Foto 6)
+        CrearCaja("Mesita_Descanso_Tab", g.transform, new Vector3(xMin + 2.6f, 0.74f, zMin + 1.2f), new Vector3(1.10f, 0.05f, 0.62f), matMesaBlanca, true);
+        CrearCaja("Mesita_Descanso_Patas", g.transform, new Vector3(xMin + 2.6f, 0.37f, zMin + 1.2f), new Vector3(1.02f, 0.74f, 0.56f), matAluminio, false);
+        CrearBancaListonesMadera("Banquito_Mesita", g.transform, new Vector3(xMin + 2.6f, 0f, zMin + 1.75f), 0.36f, 0.95f);
+
+        // Gabinete rojo contra incendio + tubería roja + basurero rojo hacia el pasillo del baño (Foto 6)
+        CrearCaja("Gabinete_Incendio_Bano", g.transform, new Vector3(xMax + 0.14f, 1.48f, zMin - 0.14f), new Vector3(0.55f, 0.75f, 0.22f), matRojoGabinete, false);
+        CrearCaja("Tuberia_Incendio_Bano", g.transform, new Vector3(xMax - 0.35f, 1.75f, zMin - 0.12f), new Vector3(0.08f, 3.50f, 0.08f), matRojoGabinete, false);
+        CrearCaja("Basurero_Rojo_Pasillo", g.transform, new Vector3(xMax + 4.8f, 0.38f, zMin - 2.6f), new Vector3(0.42f, 0.76f, 0.42f), matRojoGabinete, true);
+    }
+
+    static void CrearBancaListonesMadera(string nombre, Transform padre, Vector3 pos, float anchoX, float largoZ)
+    {
+        GameObject b = CrearGrupo(nombre, padre, pos);
+        int listones = anchoX > 0.7f ? 6 : 3;
+        float anchoListon = (anchoX / listones) * 0.84f;
+        for (int i = 0; i < listones; i++)
+        {
+            float lx = Mathf.Lerp(-anchoX * 0.5f + anchoListon * 0.5f, anchoX * 0.5f - anchoListon * 0.5f, listones == 1 ? 0.5f : (float)i / (listones - 1));
+            CrearCaja($"Liston_{i}", b.transform, new Vector3(lx, 0.45f, 0f), new Vector3(anchoListon, 0.05f, largoZ), matMaderaOscura, i == 0);
+        }
+        // Patas metálicas grises rectangulares (Foto 7)
+        int patas = largoZ > 3.5f ? 3 : 2;
+        for (int p = 0; p < patas; p++)
+        {
+            float zp = Mathf.Lerp(-largoZ * 0.42f, largoZ * 0.42f, patas == 1 ? 0.5f : (float)p / (patas - 1));
+            CrearCaja($"Pata_M_{p}", b.transform, new Vector3(0f, 0.22f, zp), new Vector3(anchoX * 0.88f, 0.44f, 0.07f), matAluminio, false);
+        }
+        // Collider único limpio para la banca
+        BoxCollider bc = b.AddComponent<BoxCollider>();
+        bc.center = new Vector3(0f, 0.24f, 0f);
+        bc.size = new Vector3(anchoX, 0.48f, largoZ);
     }
 
     // =========================================================================

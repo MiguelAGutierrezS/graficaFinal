@@ -560,8 +560,8 @@ public static class PobladorPersonas
             // ================= PLANTA BAJA (4 personas) =================
             new ConfigPersona {
                 nombre = "Persona_01_PB_Biblioteca",
-                posInicial = new Vector3(52.0f, y0, 11.5f),
-                rutina = new[] { new Vector3(52.0f, y0, 11.5f), new Vector3(54.0f, y0, 5.5f), new Vector3(40.5f, y0, 5.5f), new Vector3(40.5f, y0, 11.0f) },
+                posInicial = new Vector3(53.5f, y0, 4.8f),
+                rutina = new[] { new Vector3(53.5f, y0, 4.8f), new Vector3(41.0f, y0, 4.8f), new Vector3(62.5f, y0, 4.8f), new Vector3(36.0f, y0, 11.2f) },
                 comportamiento = PersonaEvacuando.ComportamientoAlarma.EvacuacionDirecta,
                 velRutina = 1.9f, velEvacuacion = 4.6f, color = azul
             },
