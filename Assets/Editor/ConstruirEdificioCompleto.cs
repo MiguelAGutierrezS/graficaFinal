@@ -236,7 +236,7 @@ public static class ConstruirEdificioCompleto
         matBarandal = ObtenerOCrearMaterial("Mat_Barandal_Plata", new Color(0.72f, 0.74f, 0.76f), 0.75f, 0.65f);
         matPasamanosEscalera = ObtenerOCrearMaterial("Mat_Pasamanos_Madera", new Color(0.56f, 0.28f, 0.20f), 0.05f, 0.45f);
         matAscensor = ObtenerOCrearMaterial("Mat_Ascensor_PuertaBlanca", new Color(0.85f, 0.86f, 0.88f), 0.45f, 0.6f);
-        matMuroAscensor = ObtenerOCrearMaterial("Mat_Muro_Ascensor", new Color(0.48f, 0.52f, 0.60f), 0.05f, 0.3f);
+        matMuroAscensor = ObtenerOCrearMaterial("Mat_Muro_Ascensor_Grafito", new Color(0.25f, 0.27f, 0.30f), 0.05f, 0.3f);
         matMarco = ObtenerOCrearMaterial("Mat_Marco", new Color(0.24f, 0.25f, 0.28f));
         matMadera = ObtenerOCrearMaterial("Mat_Mobiliario_Madera", new Color(0.55f, 0.37f, 0.21f));
         matBarroteTerraza = ObtenerOCrearMaterial("Mat_Barrote_Terraza", new Color(0.45f, 0.25f, 0.12f));
@@ -467,11 +467,8 @@ public static class ConstruirEdificioCompleto
         CrearBarandalTerraza("Barandal_Terraza_Norte", terraza.transform, new Vector3(0.20f, 0f, FondoTotal - 0.20f), new Vector3(XInicioCuerpo - 0.15f, 0f, FondoTotal - 0.20f));
         CrearBarandalTerraza("Barandal_Terraza_Sur", terraza.transform, new Vector3(0.20f, 0f, 0.20f), new Vector3(XInicioCuerpo - 0.15f, 0f, 0.20f));
 
-        CrearBancaMadera("Silla_Terraza_Sup_1", terraza.transform, new Vector3(2.2f, 0f, 16.5f), new Vector3(1.5f, 0.55f, 7.2f), matMadera);
-        CrearBancaMadera("Silla_Terraza_Sup_2", terraza.transform, new Vector3(9.2f, 0f, 16.5f), new Vector3(1.5f, 0.55f, 7.2f), matMadera);
-        CrearBancaMadera("Silla_Terraza_Sup_3", terraza.transform, new Vector3(16.6f, 0f, 16.5f), new Vector3(1.5f, 0.55f, 7.2f), matMadera);
-        CrearBancaMadera("Silla_Terraza_Inf_1", terraza.transform, new Vector3(2.2f, 0f, 4.6f), new Vector3(1.5f, 0.55f, 7.6f), matMadera);
-        CrearBancaMadera("Silla_Terraza_Inf_2", terraza.transform, new Vector3(16.6f, 0f, 4.6f), new Vector3(1.5f, 0.55f, 7.6f), matMadera);
+        // Terraza / Azotea rediseñada (Fotos 4 y 5: columnas blancas, murales circuitos, bancas listones, barra y basureros)
+        MobiliarioEdificio.ConstruirTerrazaCompleta(terraza.transform);
 
         // Interior estándar ampliado (X: 19..82) + Ascensores frente a escaleras
         ConstruirInteriorEstandar(estructura.transform, mobiliario.transform, etiquetas.transform, 100, true, true, false, false);
@@ -479,6 +476,8 @@ public static class ConstruirEdificioCompleto
 
         CrearLosaConHuecoEscalera("Losa_Techo_Piso2_SueloP2", estructura.transform, AlturaLibre, 0f, AnchoTotal, matLosa);
         ConstruirEscaleraEnU(escaleras.transform, "P1_P2", PasoPiso);
+        // Reja enrollable de cierre SOLO en el Primer Piso en la bajada a Planta Baja (Foto 1)
+        MobiliarioEdificio.ConstruirRejaEscaleraPiso1(escaleras.transform);
 
         CrearEtiqueta("Label_Terraza", etiquetas.transform, "TERRAZA / AZOTEA", new Vector3(9.5f, 2.8f, 10.5f), 0f);
 
@@ -547,8 +546,8 @@ public static class ConstruirEdificioCompleto
         }
         else
         {
-            CrearMuroHorizontalConPuerta("Muro_AulaOesteNorte_Sur", alaOeste.transform, 0f, XInicioCuerpo, 11.4f, 15.0f, 16.5f, matPared, matMarco, matPuertaMadera, true);
-            CrearMuroHorizontalConPuerta("Muro_AulaOesteSur_Norte", alaOeste.transform, 0f, XInicioCuerpo, 7.4f, 15.0f, 16.5f, matPared, matMarco, matPuertaMadera, false);
+            CrearMuroHorizontalConPuerta("Muro_AulaOesteNorte_Sur", alaOeste.transform, 0f, XInicioCuerpo, 11.4f, 15.0f, 16.5f, matPared, matMarco, matPuertaMadera, true, true, $"236-{baseAula + 8}");
+            CrearMuroHorizontalConPuerta("Muro_AulaOesteSur_Norte", alaOeste.transform, 0f, XInicioCuerpo, 7.4f, 15.0f, 16.5f, matPared, matMarco, matPuertaMadera, false, true, $"236-{baseAula + 9}");
 
             MobiliarioEdificio.EquiparAula(mobiliario.transform, $"Aula_{baseAula + 8}", 0.2f, 18.8f, 11.5f, 20.8f, true, true);
             MobiliarioEdificio.EquiparAula(mobiliario.transform, $"Aula_{baseAula + 9}", 0.2f, 18.8f, 0.2f, 7.3f, false, true);
@@ -624,7 +623,7 @@ public static class ConstruirEdificioCompleto
 
         // --- MURO SUR (Z = 0.0) ---
         CrearMuroHorizontalConVentana("Muro_Sur_Dir1", ext.transform, XInicioCuerpo, 25.4f, 0f, 20.6f, 24.0f, matPared, matMarco, matVidrioVentana);
-        CrearMuroHorizontal("Muro_Sur_DetrasAscensores", ext.transform, 25.4f, 33.6f, 0f, matPared);
+        CrearMuroHorizontalConVentana("Muro_Sur_DetrasAscensores", ext.transform, 25.4f, 33.6f, 0f, 26.6f, 32.4f, matPared, matMarco, matVidrioVentana);
         CrearMuroHorizontalConVentana("Muro_Sur_Aula2", ext.transform, 33.6f, 45.0f, 0f, 35.6f, 43.0f, matPared, matMarco, matVidrioVentana);
         CrearMuroHorizontalConVentana("Muro_Sur_Aula4", ext.transform, 45.0f, 56.4f, 0f, 47.0f, 54.4f, matPared, matMarco, matVidrioVentana);
         CrearMuroHorizontalConVentana("Muro_Sur_Aula6", ext.transform, 56.4f, 67.8f, 0f, 58.4f, 65.8f, matPared, matMarco, matVidrioVentana);
@@ -637,36 +636,36 @@ public static class ConstruirEdificioCompleto
         CrearMuroVertical("Muro_Escaleras_Este_Caja", intl.transform, EscXMax, 11.4f, FondoTotal, matPared);
 
         // --- FILA NORTE: AULA 1 (31.4..42.8), AULA 3 (42.8..54.2), AULA 5 (54.2..65.6), BAÑO M (76.2..82.0) ---
-        CrearMuroHorizontalConPuerta("Muro_Aula1_Sur", intl.transform, 31.4f, 42.8f, 11.4f, 40.2f, 41.6f, matPared, matMarco, matPuertaMadera, true);
+        CrearMuroHorizontalConPuerta("Muro_Aula1_Sur", intl.transform, 31.4f, 42.8f, 11.4f, 40.2f, 41.6f, matPared, matMarco, matPuertaMadera, true, true, $"236-{baseAula + 1}");
         CrearMuroVertical("Div_A1_A3", intl.transform, 42.8f, 11.4f, FondoTotal, matPared);
 
-        CrearMuroHorizontalConPuerta("Muro_Aula3_Sur", intl.transform, 42.8f, 54.2f, 11.4f, 44.0f, 45.4f, matPared, matMarco, matPuertaMadera, true);
+        CrearMuroHorizontalConPuerta("Muro_Aula3_Sur", intl.transform, 42.8f, 54.2f, 11.4f, 44.0f, 45.4f, matPared, matMarco, matPuertaMadera, true, true, $"236-{baseAula + 3}");
         CrearMuroVertical("Div_A3_A5", intl.transform, 54.2f, 11.4f, FondoTotal, matPared);
 
-        CrearMuroHorizontalConPuerta("Muro_Aula5_Sur", intl.transform, 54.2f, 65.6f, 11.4f, 63.0f, 64.4f, matPared, matMarco, matPuertaMadera, true);
+        CrearMuroHorizontalConPuerta("Muro_Aula5_Sur", intl.transform, 54.2f, 65.6f, 11.4f, 63.0f, 64.4f, matPared, matMarco, matPuertaMadera, true, true, $"236-{baseAula + 5}");
         CrearMuroVertical("Div_A5_Abierta", intl.transform, 65.6f, 11.4f, FondoTotal, matPared);
 
         CrearMuroVertical("Muro_BanoM_Oeste", intl.transform, 76.2f, 11.4f, FondoTotal, matPared);
-        CrearMuroHorizontalConPuerta("Muro_BanoM_Sur", intl.transform, 76.2f, AnchoTotal, 11.4f, 78.2f, 79.6f, matPared, matMarco, matPuertaMadera, true);
+        CrearMuroHorizontalConPuerta("Muro_BanoM_Sur", intl.transform, 76.2f, AnchoTotal, 11.4f, 78.2f, 79.6f, matPared, matMarco, matPuertaMadera, true, true, "BAÑO H");
 
         // --- FILA SUR: DIRECCION (19.0..25.4), ASCENSORES (25.4..33.6), AULA 2 (33.6..45.0), AULA 4 (45.0..56.4), AULA 6 (56.4..67.8), AULA 7 (67.8..76.2), BAÑO F (76.2..82.0) ---
-        CrearMuroHorizontalConPuerta("Muro_Dir1_Norte", intl.transform, XInicioCuerpo, 25.4f, 7.4f, 23.0f, 24.4f, matPared, matMarco, matPuertaMadera, false);
+        CrearMuroHorizontalConPuerta("Muro_Dir1_Norte", intl.transform, XInicioCuerpo, 25.4f, 7.4f, 23.0f, 24.4f, matPared, matMarco, matPuertaMadera, false, true, "DIR");
         CrearMuroVertical("Div_D1_Asc", intl.transform, 25.4f, 0f, 7.4f, matPared);
         CrearMuroVertical("Div_Asc_A2", intl.transform, 33.6f, 0f, 7.4f, matPared);
 
-        CrearMuroHorizontalConPuerta("Muro_Aula2_Norte", intl.transform, 33.6f, 45.0f, 7.4f, 42.4f, 43.8f, matPared, matMarco, matPuertaMadera, false);
+        CrearMuroHorizontalConPuerta("Muro_Aula2_Norte", intl.transform, 33.6f, 45.0f, 7.4f, 42.4f, 43.8f, matPared, matMarco, matPuertaMadera, false, true, $"236-{baseAula + 2}");
         CrearMuroVertical("Div_A2_A4", intl.transform, 45.0f, 0f, 7.4f, matPared);
 
-        CrearMuroHorizontalConPuerta("Muro_Aula4_Norte", intl.transform, 45.0f, 56.4f, 7.4f, 46.2f, 47.6f, matPared, matMarco, matPuertaMadera, false);
+        CrearMuroHorizontalConPuerta("Muro_Aula4_Norte", intl.transform, 45.0f, 56.4f, 7.4f, 46.2f, 47.6f, matPared, matMarco, matPuertaMadera, false, true, $"236-{baseAula + 4}");
         CrearMuroVertical("Div_A4_A6", intl.transform, 56.4f, 0f, 7.4f, matPared);
 
-        CrearMuroHorizontalConPuerta("Muro_Aula6_Norte", intl.transform, 56.4f, 67.8f, 7.4f, 65.2f, 66.6f, matPared, matMarco, matPuertaMadera, false);
+        CrearMuroHorizontalConPuerta("Muro_Aula6_Norte", intl.transform, 56.4f, 67.8f, 7.4f, 65.2f, 66.6f, matPared, matMarco, matPuertaMadera, false, true, $"236-{baseAula + 6}");
         CrearMuroVertical("Div_A6_A7", intl.transform, 67.8f, 0f, 7.4f, matPared);
 
-        CrearMuroHorizontalConPuerta("Muro_Aula7_Norte", intl.transform, 67.8f, 76.2f, 7.4f, 69.2f, 70.6f, matPared, matMarco, matPuertaMadera, false);
+        CrearMuroHorizontalConPuerta("Muro_Aula7_Norte", intl.transform, 67.8f, 76.2f, 7.4f, 69.2f, 70.6f, matPared, matMarco, matPuertaMadera, false, true, $"236-{baseAula + 7}");
         CrearMuroVertical("Div_A7_BF", intl.transform, 76.2f, 0f, 7.4f, matPared);
 
-        CrearMuroHorizontalConPuerta("Muro_BanoF_Norte", intl.transform, 76.2f, AnchoTotal, 7.4f, 78.2f, 79.6f, matPared, matMarco, matPuertaMadera, false);
+        CrearMuroHorizontalConPuerta("Muro_BanoF_Norte", intl.transform, 76.2f, AnchoTotal, 7.4f, 78.2f, 79.6f, matPared, matMarco, matPuertaMadera, false, true, "BAÑO M");
 
         if (conSillasZonaAbierta)
         {
@@ -676,7 +675,7 @@ public static class ConstruirEdificioCompleto
         else
         {
             // Pisos 3 y 4: rellenar ese espacio con un Aula (Piso 3) o un Laboratorio (Piso 4)
-            CrearMuroHorizontalConPuerta("Muro_ZonaExtra_Sur", intl.transform, 65.6f, 76.2f, 11.4f, 67.2f, 68.6f, matPared, matMarco, matPuertaMadera, true);
+            CrearMuroHorizontalConPuerta("Muro_ZonaExtra_Sur", intl.transform, 65.6f, 76.2f, 11.4f, 67.2f, 68.6f, matPared, matMarco, matPuertaMadera, true, true, esLaboratorio ? $"LAB-{baseAula + 8}" : $"236-{baseAula + 10}");
             if (esLaboratorio)
             {
                 MobiliarioEdificio.EquiparLaboratorio(mobiliario, $"Lab_{baseAula + 8}", 65.7f, 76.1f, 11.5f, 20.8f, true, false);
@@ -692,6 +691,11 @@ public static class ConstruirEdificioCompleto
         // Baños completos en todos los pisos: Hombres (con urinarios) y Mujeres (sin urinarios, mesón hasta el final)
         MobiliarioEdificio.EquiparBano(mobiliario, $"BanoM_{baseAula}", 76.2f, AnchoTotal, 11.4f, FondoTotal, true, true);
         MobiliarioEdificio.EquiparBano(mobiliario, $"BanoF_{baseAula}", 76.2f, AnchoTotal, 0.0f, 7.4f, false, false);
+
+        // Diseño real de pasillos (Foto 3: ventanas altas, LEDs, zócalos) + entrada vidriada de laboratorios 4to piso (Foto 6)
+        MobiliarioEdificio.ConstruirDetallesPasilloPiso(estructura, mobiliario, esLaboratorio);
+        // Pasillos laterales vidriados y oficina detrás del ascensor (Foto 7)
+        MobiliarioEdificio.ConstruirOficinaDetrasAscensor(estructura, mobiliario, AscXMin, AscXMax);
 
         CrearCaja("Escritorio_Dir1", mobiliario, new Vector3(22.0f, 0.4f, 3.2f), new Vector3(2.2f, 0.8f, 1.0f), matMadera);
 
@@ -845,31 +849,35 @@ public static class ConstruirEdificioCompleto
     // =========================================================================
     static void ConstruirBloqueAscensores(Transform padre, string tagPiso, bool incluirMurosLaterales)
     {
-        float xCentro = (AscXMin + AscXMax) * 0.5f;
-        float anchoCabina = (AscXMax - AscXMin) * 0.5f;
+        // En pisos superiores (1-4) la caja de ascensores es ligeramente más compacta (26.3..32.5)
+        // para dejar los pasillitos laterales vidriados a izquierda y derecha hacia la oficina trasera (Foto 7).
+        float xMin = incluirMurosLaterales ? AscXMin : 26.3f;
+        float xMax = incluirMurosLaterales ? AscXMax : 32.5f;
+        float xCentro = (xMin + xMax) * 0.5f;
+        float anchoCabina = (xMax - xMin) * 0.5f;
 
-        // Muros de caja de ascensor
-        CrearMuroHorizontal($"Asc_{tagPiso}_Muro_Sur", padre, AscXMin, AscXMax, AscZMin, matPared);
-        if (incluirMurosLaterales)
-        {
-            CrearMuroVertical($"Asc_{tagPiso}_Muro_Oeste", padre, AscXMin, AscZMin, AscZMax, matPared);
-            CrearMuroVertical($"Asc_{tagPiso}_Muro_Este", padre, AscXMax, AscZMin, AscZMax, matPared);
-        }
-        CrearMuroVertical($"Asc_{tagPiso}_Divisor", padre, xCentro, AscZMin, AscZMax, matPared);
+        // Muros de caja de ascensor pintados en gris grafito oscuro (Foto 7)
+        CrearMuroHorizontal($"Asc_{tagPiso}_Muro_Sur", padre, xMin, xMax, AscZMin, matMuroAscensor);
+        CrearMuroVertical($"Asc_{tagPiso}_Muro_Oeste", padre, xMin, AscZMin, AscZMax, matMuroAscensor);
+        CrearMuroVertical($"Asc_{tagPiso}_Muro_Este", padre, xMax, AscZMin, AscZMax, matMuroAscensor);
+        CrearMuroVertical($"Asc_{tagPiso}_Divisor", padre, xCentro, AscZMin, AscZMax, matMuroAscensor);
 
-        // Frente Norte (Z = 7.4) mirando directo a las escaleras (+Z), color gris-azulado como la foto
-        float[] centrosX = { AscXMin + anchoCabina * 0.5f, xCentro + anchoCabina * 0.5f };
+        // Frente Norte (Z = 7.4) mirando directo a las escaleras (+Z), color gris grafito oscuro como Foto 7
+        float[] centrosX = { xMin + anchoCabina * 0.5f, xCentro + anchoCabina * 0.5f };
         for (int i = 0; i < 2; i++)
         {
             float cx = centrosX[i];
-            float segMin = i == 0 ? AscXMin : xCentro;
-            float segMax = i == 0 ? xCentro : AscXMax;
+            float segMin = i == 0 ? xMin : xCentro;
+            float segMax = i == 0 ? xCentro : xMax;
 
-            CrearMuroHorizontalConPuerta($"Asc_{tagPiso}_{i + 1}_Frente", padre, segMin, segMax, AscZMax, cx - 0.80f, cx + 0.80f, matMuroAscensor, matMarco, null, true);
-            CrearCaja($"Asc_{tagPiso}_{i + 1}_Puerta_Izq", padre, new Vector3(cx - 0.39f, AlturaPuerta * 0.5f, AscZMax - 0.04f), new Vector3(0.76f, AlturaPuerta - 0.04f, 0.06f), matAscensor);
-            CrearCaja($"Asc_{tagPiso}_{i + 1}_Puerta_Der", padre, new Vector3(cx + 0.39f, AlturaPuerta * 0.5f, AscZMax - 0.04f), new Vector3(0.76f, AlturaPuerta - 0.04f, 0.06f), matAscensor);
+            CrearMuroHorizontalConPuerta($"Asc_{tagPiso}_{i + 1}_Frente", padre, segMin, segMax, AscZMax, cx - 0.72f, cx + 0.72f, matMuroAscensor, matMarco, null, true);
+            CrearCaja($"Asc_{tagPiso}_{i + 1}_Puerta_Izq", padre, new Vector3(cx - 0.35f, AlturaPuerta * 0.5f, AscZMax - 0.04f), new Vector3(0.68f, AlturaPuerta - 0.04f, 0.06f), matAscensor);
+            CrearCaja($"Asc_{tagPiso}_{i + 1}_Puerta_Der", padre, new Vector3(cx + 0.35f, AlturaPuerta * 0.5f, AscZMax - 0.04f), new Vector3(0.68f, AlturaPuerta - 0.04f, 0.06f), matAscensor);
             CrearEtiqueta($"Label_Asc_{tagPiso}_{i + 1}", padre, $"ASCENSOR {i + 1}", new Vector3(cx, 2.68f, AscZMax + 0.16f), 180f, 2.4f);
         }
+        // Botonera y cartel negro entre ambos ascensores (Foto 7)
+        CrearCaja($"Asc_{tagPiso}_Botonera", padre, new Vector3(xCentro, 1.35f, AscZMax + 0.13f), new Vector3(0.18f, 0.34f, 0.03f), matAscensor);
+        CrearCaja($"Asc_{tagPiso}_CartelNegro", padre, new Vector3(xCentro, 1.85f, AscZMax + 0.13f), new Vector3(0.38f, 0.52f, 0.03f), matMarco);
     }
 
     // =========================================================================
@@ -1369,7 +1377,7 @@ public static class ConstruirEdificioCompleto
         CrearCaja(nombre, padre, new Vector3(x, AlturaLibre * 0.5f, (z1 + z2) * 0.5f), new Vector3(GrosorPared, AlturaLibre, largo + GrosorPared), mat);
     }
 
-    static void CrearMuroHorizontalConPuerta(string nombre, Transform padre, float x1, float x2, float z, float px1, float px2, Material mat, Material marco, Material matHoja, bool abrirNorte)
+    static void CrearMuroHorizontalConPuerta(string nombre, Transform padre, float x1, float x2, float z, float px1, float px2, Material mat, Material marco, Material matHoja, bool abrirNorte, bool estiloFacultadPisos = false, string codigoPlaca = null)
     {
         GameObject grupo = CrearGrupo(nombre, padre);
         if (px1 > x1 + 0.02f) CrearMuroHorizontal(nombre + "_Izq", grupo.transform, x1, px1, z, mat);
@@ -1377,8 +1385,9 @@ public static class ConstruirEdificioCompleto
 
         float ancho = px2 - px1;
         float cx = (px1 + px2) * 0.5f;
-        float altoDintel = AlturaLibre - AlturaPuerta;
-        CrearCaja(nombre + "_Dintel", grupo.transform, new Vector3(cx, AlturaPuerta + altoDintel * 0.5f, z), new Vector3(ancho, altoDintel, GrosorPared), mat);
+        float yInicioDintel = estiloFacultadPisos ? 3.05f : AlturaPuerta;
+        float altoDintel = AlturaLibre - yInicioDintel;
+        CrearCaja(nombre + "_Dintel", grupo.transform, new Vector3(cx, yInicioDintel + altoDintel * 0.5f, z), new Vector3(ancho, altoDintel, GrosorPared), mat);
         CrearCaja(nombre + "_Marco", grupo.transform, new Vector3(cx, AlturaPuerta - 0.03f, z), new Vector3(ancho, 0.06f, GrosorPared + 0.04f), marco);
 
         if (matHoja != null)
@@ -1390,7 +1399,15 @@ public static class ConstruirEdificioCompleto
 
             GameObject hoja = CrearCaja(nombre + "_HojaMadera", pivote.transform,
                 new Vector3(ancho * 0.48f, AlturaPuerta * 0.5f, 0f), new Vector3(ancho * 0.94f, AlturaPuerta - 0.06f, 0.05f), matHoja);
-            CrearCaja(nombre + "_ManijaFront", hoja.transform, new Vector3(0.36f, -0.15f, 0.5f), new Vector3(0.10f, 0.08f, 1.4f), marco);
+
+            if (estiloFacultadPisos)
+            {
+                MobiliarioEdificio.AgregarDetallesPuertaFacultad(grupo.transform, hoja.transform, ancho, cx, z, abrirNorte, codigoPlaca);
+            }
+            else
+            {
+                CrearCaja(nombre + "_ManijaFront", hoja.transform, new Vector3(0.36f, -0.15f, 0.5f), new Vector3(0.10f, 0.08f, 1.4f), marco);
+            }
 
             float angAbierta = abrirNorte ? -85f : 85f;
             PuertaInteractiva puertaComp = pivote.AddComponent<PuertaInteractiva>();
