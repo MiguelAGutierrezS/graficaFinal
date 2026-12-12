@@ -563,14 +563,12 @@ public static class ConstruirEdificioCompleto
         }
         else
         {
-            // Último piso (4to): techo cerrado + barandilla SOLO en el borde del hueco abierto (X = 28.2..31.3 en Z = 14.0)
-            // SIN sobrepasar ni invadir el descanso/llegada del tramo de subida (X = 25.1..28.1)
+            // Último piso (4to): techo cerrado + escalera de granito subiendo hacia el techo con puerta CERRADA (Foto 2)
             CrearCaja("Losa_Techo_Final", estructura.transform,
                 new Vector3(AnchoTotal * 0.5f, AlturaLibre + GrosorLosa * 0.5f, FondoTotal * 0.5f),
                 new Vector3(AnchoTotal, GrosorLosa, FondoTotal), matLosa);
 
-            CrearBarandalEscaleraHorizontal("Barandal_UltimoPiso_BordeHueco", escaleras.transform,
-                new Vector3(28.25f, 0f, EscZMin), new Vector3(EscXMax - 0.12f, 0f, EscZMin));
+            MobiliarioEdificio.ConstruirEscaleraTechoPiso4(escaleras.transform);
         }
 
         string tag = $"P{indicePiso}";
@@ -1322,7 +1320,7 @@ public static class ConstruirEdificioCompleto
             SerializedProperty prop = so.FindProperty("limites");
             if (prop != null)
             {
-                prop.boundsValue = new Bounds(new Vector3(44f, 12f, 12.0f), new Vector3(132f, 44f, 112f));
+                prop.boundsValue = new Bounds(new Vector3(40f, 12f, 12.0f), new Vector3(148f, 44f, 112f));
                 so.ApplyModifiedProperties();
                 EditorUtility.SetDirty(limite);
             }

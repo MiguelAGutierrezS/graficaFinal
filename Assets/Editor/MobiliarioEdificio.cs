@@ -854,39 +854,115 @@ public static class MobiliarioEdificio
         // Cartelera de avisos junto a la puerta
         CrearCaja("Cartelera_Auditorio", mobAud.transform, new Vector3(19.14f, 1.65f, 12.75f), new Vector3(0.04f, 0.95f, 0.65f), matMesaBlanca, false);
 
-        // --- B. ESCENARIO, CORTINAS ROJAS Y PANTALLA GIGANTE EN PARED OESTE (X = 0.25, FOTO 6) ---
-        // Tarima / escenario bajo
-        CrearCaja("Aud_Tarima", mobAud.transform, new Vector3(1.8f, 0.14f, 10.5f), new Vector3(3.2f, 0.28f, 11.0f), matMetalGris, true);
-        // Pantalla de proyección gigante en el centro
-        CrearCaja("Aud_Pantalla_Marco", mobAud.transform, new Vector3(0.22f, 1.95f, 10.5f), new Vector3(0.06f, 2.35f, 4.6f), matPcNegro, false);
-        CrearCaja("Aud_Pantalla_Blanca", mobAud.transform, new Vector3(0.27f, 1.95f, 10.5f), new Vector3(0.04f, 2.15f, 4.35f), matProyeccion, false);
-        // Cortinas rojas a ambos lados de la pantalla (Foto 6)
-        CrearCortina(mobAud.transform, "Cortina_Roja_Sur", new Vector3(0.32f, 1.75f, 5.2f), 5.6f, 3.3f, false, matCortinaRoja);
-        CrearCortina(mobAud.transform, "Cortina_Roja_Norte", new Vector3(0.32f, 1.75f, 15.8f), 5.6f, 3.3f, false, matCortinaRoja);
-        // Podio del expositor
-        CrearCaja("Aud_Podio", mobAud.transform, new Vector3(2.5f, 0.85f, 8.0f), new Vector3(0.55f, 1.15f, 0.65f), matCortinaRoja, true);
+        // --- B. FRENTE DEL AUDITORIO EN PARED SUR (Z = 0.25, MIRANDO HACIA EL ASCENSOR — FOTOS 1 Y 5) ---
+        // Pizarra blanca + pantalla enrollable arriba + podio marrón + banderas en la esquina + proyector en techo
+        CrearCaja("Aud_Pizarra_Marco", mobAud.transform, new Vector3(9.5f, 1.65f, 0.24f), new Vector3(4.20f, 1.30f, 0.05f), matAluminio, false);
+        CrearCaja("Aud_Pizarra_Blanca", mobAud.transform, new Vector3(9.5f, 1.65f, 0.27f), new Vector3(4.06f, 1.20f, 0.03f), matPizarra, false);
+        CrearCaja("Aud_Pantalla_Enrollable", mobAud.transform, new Vector3(9.5f, 2.55f, 0.26f), new Vector3(4.30f, 0.45f, 0.08f), matProyeccion, false);
+        // Proyector colgado del techo apuntando a la pared Sur (Foto 1)
+        CrearCaja("Aud_Proyector_Tubo", mobAud.transform, new Vector3(9.5f, 3.22f, 4.4f), new Vector3(0.06f, 0.50f, 0.06f), matAluminio, false);
+        CrearCaja("Aud_Proyector_Cuerpo", mobAud.transform, new Vector3(9.5f, 2.94f, 4.4f), new Vector3(0.36f, 0.14f, 0.34f), matMesaBlanca, false);
 
-        // Cortinas azules sobre las ventanas laterales (Norte Z = 20.8 y Sur Z = 0.2, Foto 6)
-        CrearCortina(mobAud.transform, "Aud_CortinaAzul_Norte", new Vector3(9.5f, 1.85f, 20.78f), 14.0f, 2.4f, true, matCortinaAzul);
-        CrearCortina(mobAud.transform, "Aud_CortinaAzul_Sur", new Vector3(9.5f, 1.85f, 0.22f), 14.0f, 2.4f, true, matCortinaAzul);
+        // Podio de madera oscura a la izquierda de la pizarra + mesa con mantel rojo (Foto 1)
+        CrearCaja("Aud_Podio", mobAud.transform, new Vector3(13.2f, 0.62f, 1.35f), new Vector3(0.70f, 1.24f, 0.58f), matMaderaOscura, true);
+        CrearCaja("Aud_Mesa_Roja", mobAud.transform, new Vector3(14.8f, 0.42f, 1.15f), new Vector3(1.10f, 0.84f, 0.72f), matCortinaRoja, true);
+        CrearCaja("Aud_Mesa_Docente", mobAud.transform, new Vector3(9.5f, 0.38f, 1.45f), new Vector3(1.30f, 0.76f, 0.62f), matMesaBlanca, true);
 
-        // --- C. FILAS DE SILLAS AZULES CON PALETA (FOTO 6) ---
-        // 6 filas x 2 bloques (pasillo central libre en Z = 9.2..11.8) mirando al escenario (-X)
-        float xIni = 5.0f;
-        float pasoFila = 1.85f;
-        float[] zBloqueSur = { 2.4f, 4.2f, 6.0f, 7.8f };
-        float[] zBloqueNorte = { 13.2f, 15.0f, 16.8f, 18.6f };
+        // Banderas institucionales en la esquina derecha de la pizarra (Foto 1: X = 4.8, Z = 0.75)
+        CrearCaja("Aud_Asta_1", mobAud.transform, new Vector3(4.8f, 1.35f, 0.75f), new Vector3(0.05f, 2.70f, 0.05f), matAluminio, false);
+        CrearCaja("Aud_Bandera_1", mobAud.transform, new Vector3(4.8f, 1.65f, 0.82f), new Vector3(0.32f, 1.35f, 0.16f), matSillaAzul, false);
+        CrearCaja("Aud_Asta_2", mobAud.transform, new Vector3(4.2f, 1.35f, 0.75f), new Vector3(0.05f, 2.70f, 0.05f), matAluminio, false);
+        CrearCaja("Aud_Bandera_2", mobAud.transform, new Vector3(4.2f, 1.65f, 0.82f), new Vector3(0.32f, 1.35f, 0.16f), matCortinaRoja, false);
 
-        for (int f = 0; f < 6; f++)
+        // Cortinas azules largas cubriendo toda la pared Oeste de ventanas (X = 0.25, Foto 1)
+        CrearCortina(mobAud.transform, "Aud_CortinaAzul_Oeste", new Vector3(0.25f, 1.80f, 10.5f), 17.5f, 2.55f, false, matCortinaAzul);
+
+        // --- C. FILAS DE SILLAS AZULES CON PALETA MIRANDO HACIA EL SUR (-Z, DIRECCIÓN DEL ASCENSOR — FOTOS 1 Y 5) ---
+        // Pasillo de entrada despejado en Z = 9.2..11.8 para NPCs y jugador; sillas delante y detrás mirando hacia Z = 0.25
+        float[] zFilas = { 4.2f, 5.9f, 7.6f, 12.6f, 14.3f, 16.0f, 17.7f };
+        float[] xCols = { 2.6f, 4.4f, 6.2f, 8.0f, 9.8f, 11.6f, 13.4f, 15.2f };
+
+        for (int f = 0; f < zFilas.Length; f++)
         {
-            float px = xIni + f * pasoFila;
-            for (int i = 0; i < zBloqueSur.Length; i++)
-                CrearSillaAuditorioConPaleta(mobAud.transform, $"SillaAud_S_{f}_{i}", new Vector3(px, 0f, zBloqueSur[i]));
-            for (int i = 0; i < zBloqueNorte.Length; i++)
-                CrearSillaAuditorioConPaleta(mobAud.transform, $"SillaAud_N_{f}_{i}", new Vector3(px, 0f, zBloqueNorte[i]));
+            for (int c = 0; c < xCols.Length; c++)
+            {
+                CrearSillaAuditorioConPaleta(mobAud.transform, $"SillaAud_{f}_{c}", new Vector3(xCols[c], 0f, zFilas[f]), 180f);
+            }
         }
 
-        CrearEtiqueta("Label_Auditorio_Interior", padreEtiquetas, "SALÓN AUDITORIO", new Vector3(10.5f, 3.0f, 10.5f), -90f, 4.2f, new Color(0.15f, 0.15f, 0.18f));
+        CrearEtiqueta("Label_Auditorio_Interior", padreEtiquetas, "SALÓN AUDITORIO", new Vector3(9.5f, 3.05f, 10.5f), 0f, 4.2f, new Color(0.15f, 0.15f, 0.18f));
+    }
+
+    // =========================================================================
+    // 3B. ESCALERA AL TECHO EN EL 4TO PISO CON PUERTA CERRADA (FOTO 2)
+    //     Permite ver el tramo de subida al techo (mantenimiento de fugas) con
+    //     barandales, descansillo superior, puerta metálica CERRADA y placa "PISO #4".
+    // =========================================================================
+    public static void ConstruirEscaleraTechoPiso4(Transform padreEscaleras)
+    {
+        CargarMateriales();
+        GameObject g = CrearGrupo("Escalera_Techo_Piso4", padreEscaleras);
+        NavMeshModifier mod = g.AddComponent<NavMeshModifier>();
+        mod.ignoreFromBuild = true;
+        mod.applyToChildren = true;
+
+        Material matGranitoEsc = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materiales/Edificio/Mat_Escalera_Granito.mat") ?? matMetalGris;
+
+        // Tramo de granito subiendo hacia el techo en el lado Este de la columna (X: 28.6..31.1, Z: 14.3..18.4)
+        int escalones = 11;
+        float alturaSubida = 2.45f;
+        float contrahuella = alturaSubida / escalones;
+        float zIni = 14.3f;
+        float zFin = 18.4f;
+        float huella = (zFin - zIni) / escalones;
+        float xCentro = 29.85f;
+        float ancho = 2.45f;
+
+        for (int i = 0; i < escalones; i++)
+        {
+            float ySup = (i + 1) * contrahuella;
+            float zc = zIni + (i + 0.5f) * huella;
+            CrearCaja($"EscTecho_Pel_{i + 1:00}", g.transform, new Vector3(xCentro, ySup - contrahuella * 0.5f, zc), new Vector3(ancho, contrahuella, huella + 0.03f), matGranitoEsc, true);
+        }
+
+        // Descansillo superior frente a la puerta del techo (Z: 18.4..20.8)
+        CrearCaja("EscTecho_Descansillo", g.transform, new Vector3(xCentro, alturaSubida - 0.12f, 19.6f), new Vector3(ancho + 0.15f, 0.24f, 2.4f), matGranitoEsc, true);
+
+        // Barandales laterales inclinados con pasamanos de madera oscura (Foto 2)
+        float[] xsBar = { xCentro - ancho * 0.48f, xCentro + ancho * 0.48f };
+        foreach (float xb in xsBar)
+        {
+            for (int p = 0; p <= 3; p++)
+            {
+                float t = p / 3f;
+                Vector3 posP = Vector3.Lerp(new Vector3(xb, 0f, zIni), new Vector3(xb, alturaSubida, zFin), t);
+                CrearCaja($"EscTecho_Poste_{xb:0.0}_{p}", g.transform, posP + Vector3.up * 0.52f, new Vector3(0.05f, 0.96f, 0.05f), matAluminio, false);
+            }
+            Vector3 pA = new Vector3(xb, 0.98f, zIni);
+            Vector3 pB = new Vector3(xb, alturaSubida + 0.98f, zFin);
+            GameObject pas = CrearCaja($"EscTecho_Pasamanos_{xb:0.0}", g.transform, (pA + pB) * 0.5f, new Vector3(0.11f, 0.09f, Vector3.Distance(pA, pB)), matMaderaOscura, false);
+            pas.transform.localRotation = Quaternion.LookRotation((pB - pA).normalized);
+        }
+
+        // Baranda oscura horizontal al borde izquierdo del arranque (Foto 2)
+        CrearCaja("Baranda_Borde_Izq_Sup", g.transform, new Vector3(28.25f, 1.02f, 14.0f), new Vector3(0.10f, 0.12f, 0.65f), matMaderaOscura, true);
+
+        // PUERTA METÁLICA CERRADA arriba al techo (con Collider sólido para que nadie pase al techo!)
+        CrearCaja("Puerta_Techo_Marco", g.transform, new Vector3(xCentro, alturaSubida + 1.05f, 20.68f), new Vector3(1.55f, 2.15f, 0.16f), matAluminio, true);
+        CrearCaja("Puerta_Techo_Hoja_Cerrada", g.transform, new Vector3(xCentro, alturaSubida + 1.02f, 20.62f), new Vector3(1.38f, 2.02f, 0.08f), matMetalGris, true);
+        CrearCaja("Puerta_Techo_Manija", g.transform, new Vector3(xCentro + 0.48f, alturaSubida + 0.96f, 20.55f), new Vector3(0.12f, 0.05f, 0.08f), matPcNegro, false);
+        CrearEtiqueta("Txt_Puerta_Techo", g.transform, "ACCESO TECHO\nCERRADO", new Vector3(xCentro, alturaSubida + 1.48f, 20.54f), 0f, 1.1f, new Color(0.85f, 0.15f, 0.12f));
+
+        // Placa azul "PISO #4" y cámara domo a la derecha de la escalera (Foto 2)
+        CrearCaja("Placa_Piso4_Sup", g.transform, new Vector3(31.8f, 2.42f, 11.30f), new Vector3(0.55f, 0.24f, 0.03f), matPlacaAzulAula, false);
+        CrearEtiqueta("Txt_Piso4", g.transform, "PISO #4", new Vector3(31.8f, 2.42f, 11.27f), 0f, 1.0f, Color.white);
+        GameObject cam = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        cam.name = "Camara_Domo_P4";
+        cam.transform.SetParent(g.transform, false);
+        cam.transform.localPosition = new Vector3(31.4f, 2.85f, 11.35f);
+        cam.transform.localScale = new Vector3(0.18f, 0.12f, 0.18f);
+        if (cam.TryGetComponent<Collider>(out var cc)) Object.DestroyImmediate(cc);
+        cam.GetComponent<Renderer>().sharedMaterial = matPcNegro;
     }
 
     // =========================================================================
@@ -933,11 +1009,10 @@ public static class MobiliarioEdificio
         CrearCaja("Base", s.transform, new Vector3(0f, 0.22f, 0f), new Vector3(0.38f, 0.44f, 0.36f), matMetalGris, false);
     }
 
-    static void CrearSillaAuditorioConPaleta(Transform padre, string nombre, Vector3 pos)
+    static void CrearSillaAuditorioConPaleta(Transform padre, string nombre, Vector3 pos, float rotY = -90f)
     {
         GameObject s = CrearGrupo(nombre, padre, pos);
-        // Orientada mirando hacia -X (hacia el escenario)
-        s.transform.localRotation = Quaternion.Euler(0f, -90f, 0f);
+        s.transform.localRotation = Quaternion.Euler(0f, rotY, 0f);
         CrearCaja("Asiento", s.transform, new Vector3(0f, 0.45f, 0f), new Vector3(0.48f, 0.05f, 0.46f), matSillaAzul, true);
         CrearCaja("Respaldo", s.transform, new Vector3(0f, 0.74f, -0.21f), new Vector3(0.48f, 0.36f, 0.05f), matSillaAzul, false);
         // Paleta abatible blanca a la derecha (Foto 6)

@@ -52,6 +52,9 @@ public static class ConstruirPlazaExterior
 
         // 8. Detalles de fachada Norte (aires acondicionados, antena azul, tablero eléctrico)
         ConstruirDetallesFachadaNorte(plazaRoot.transform);
+
+        // 9. Entrada principal Oeste con rampa verde, explanada de adoquines, canal y puente con barandas (Fotos 3 y 4)
+        ConstruirEntradaPrincipalConPuente(plazaRoot.transform);
     }
 
     static void ConstruirPisosYVeredas(Transform padre)
@@ -442,6 +445,85 @@ public static class ConstruirPlazaExterior
         ant.transform.localScale = new Vector3(0.85f, 0.06f, 0.85f);
         if (ant.TryGetComponent<Collider>(out var c)) Object.DestroyImmediate(c);
         ant.GetComponent<Renderer>().sharedMaterial = matAntenaAzul;
+    }
+
+    // =========================================================================
+    // 9. ENTRADA PRINCIPAL OESTE CON PUENTE, CANAL Y RAMPA VERDE (FOTOS 3 Y 4)
+    // =========================================================================
+    static void ConstruirEntradaPrincipalConPuente(Transform padre)
+    {
+        GameObject ent = CrearGrupo("Entrada_Principal_Puente", padre);
+
+        Material matRampaVerde = ObtenerOCrearColor("Mat_Entrada_RampaVerde", new Color(0.24f, 0.56f, 0.40f), 0f, 0.25f);
+        Material matBarandaTub = ObtenerOCrearColor("Mat_Puente_BarandaMetal", new Color(0.66f, 0.69f, 0.72f), 0.65f, 0.55f);
+        Material matSillaMadera = ObtenerOCrearColor("Mat_Puente_SillaMadera", new Color(0.54f, 0.36f, 0.20f), 0f, 0.30f);
+        Material matMuralEntrada = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materiales/Edificio/Mat_Mural_CircuitoAzul.mat") ?? matConcretoOsc;
+
+        // 1. Explanada exterior de adoquines delante de la entrada principal (X: -8.4..-0.2, Z: -2.0..14.0)
+        CrearCaja("Adoquin_Entrada_Principal", ent.transform,
+            new Vector3(-4.3f, -0.32f, 6.0f), new Vector3(8.2f, 0.20f, 16.0f), matAdoquin, true);
+
+        // 2. Rampa verde antideslizante entre las dos columnas grises del portal (X: -3.8..0.0, Z: 7.2..11.8, Foto 4)
+        GameObject rampa = CrearCaja("Rampa_Verde_Entrada", ent.transform,
+            new Vector3(-1.9f, -0.15f, 9.5f), new Vector3(3.9f, 0.14f, 4.55f), matRampaVerde, true);
+        rampa.transform.localRotation = Quaternion.Euler(0f, 0f, 3.6f);
+
+        // Escaloncitos de concreto a ambos lados de la rampa verde (Foto 4)
+        CrearCaja("Escalon_Izq_1", ent.transform, new Vector3(-1.2f, -0.18f, 12.65f), new Vector3(1.1f, 0.10f, 1.35f), matConcreto, true);
+        CrearCaja("Escalon_Izq_2", ent.transform, new Vector3(-2.1f, -0.24f, 12.65f), new Vector3(0.9f, 0.08f, 1.35f), matConcreto, true);
+        CrearCaja("Escalon_Der_1", ent.transform, new Vector3(-1.2f, -0.18f, 6.25f), new Vector3(1.1f, 0.10f, 1.35f), matConcreto, true);
+        CrearCaja("Escalon_Der_2", ent.transform, new Vector3(-2.1f, -0.24f, 6.25f), new Vector3(0.9f, 0.08f, 1.35f), matConcreto, true);
+
+        // Mural vertical oscuro "HACKEA TUS SUEÑOS" en el pilar/muro lateral derecho junto al portal (Foto 3)
+        CrearCaja("Mural_Hackea_Panel", ent.transform, new Vector3(-0.35f, 2.2f, 3.6f), new Vector3(0.10f, 3.6f, 2.6f), matMuralEntrada, false);
+
+        // 3. Canal de drenaje de concreto inclinado en V (X: -11.8..-8.4, Z: -18..26, Foto 3)
+        float largoCanal = 44.0f;
+        float zCentroCanal = 4.0f;
+        CrearCaja("Canal_Fondo", ent.transform, new Vector3(-10.1f, -1.25f, zCentroCanal), new Vector3(1.6f, 0.20f, largoCanal), matConcretoOsc, true);
+        GameObject taludE = CrearCaja("Canal_Talud_Este", ent.transform, new Vector3(-8.95f, -0.72f, zCentroCanal), new Vector3(1.65f, 0.18f, largoCanal), matConcreto, true);
+        taludE.transform.localRotation = Quaternion.Euler(0f, 0f, 42f);
+        GameObject taludO = CrearCaja("Canal_Talud_Oeste", ent.transform, new Vector3(-11.25f, -0.72f, zCentroCanal), new Vector3(1.65f, 0.18f, largoCanal), matConcreto, true);
+        taludO.transform.localRotation = Quaternion.Euler(0f, 0f, -42f);
+
+        // Tubo blanco de desagüe saliendo hacia el canal (Foto 3)
+        GameObject tubo = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        tubo.name = "Tubo_Desague_Canal";
+        tubo.transform.SetParent(ent.transform, false);
+        tubo.transform.localPosition = new Vector3(-8.75f, -0.65f, 6.4f);
+        tubo.transform.localRotation = Quaternion.Euler(0f, 0f, 82f);
+        tubo.transform.localScale = new Vector3(0.18f, 0.45f, 0.18f);
+        if (tubo.TryGetComponent<Collider>(out var tc)) Object.DestroyImmediate(tc);
+        tubo.GetComponent<Renderer>().sharedMaterial = matMetalBlanco;
+
+        // 4. Puente peatonal de concreto cruzando el canal alineado con la rampa verde (X: -12.3..-8.2, Z: 7.1..11.9, Foto 3)
+        CrearCaja("Puente_Losa_Concreto", ent.transform,
+            new Vector3(-10.25f, -0.30f, 9.5f), new Vector3(4.3f, 0.24f, 4.9f), matConcreto, true);
+
+        // Barandas metálicas tubulares dobles a ambos lados del puente (Norte y Sur, Foto 3)
+        float[] zsBaranda = { 7.15f, 11.85f };
+        foreach (float zb in zsBaranda)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                float xp = Mathf.Lerp(-12.2f, -8.3f, i / 2f);
+                CrearCaja($"Puente_Poste_{zb:0.0}_{i}", ent.transform, new Vector3(xp, 0.34f, zb), new Vector3(0.08f, 1.05f, 0.08f), matBarandaTub, true);
+            }
+            CrearCaja($"Puente_TuboSup_{zb:0.0}", ent.transform, new Vector3(-10.25f, 0.84f, zb), new Vector3(4.1f, 0.07f, 0.07f), matBarandaTub, false);
+            CrearCaja($"Puente_TuboMed_{zb:0.0}", ent.transform, new Vector3(-10.25f, 0.42f, zb), new Vector3(4.1f, 0.06f, 0.06f), matBarandaTub, false);
+        }
+
+        // Sillita de madera junto a la baranda izquierda del puente (detalle de Foto 3)
+        GameObject silla = CrearGrupo("Silla_Madera_Puente", ent.transform, new Vector3(-10.0f, -0.18f, 11.35f));
+        CrearCaja("Asiento", silla.transform, new Vector3(0f, 0.42f, 0f), new Vector3(0.46f, 0.05f, 0.46f), matSillaMadera, true);
+        CrearCaja("Respaldo", silla.transform, new Vector3(0f, 0.72f, 0.20f), new Vector3(0.46f, 0.48f, 0.05f), matSillaMadera, false);
+        CrearCaja("Patas", silla.transform, new Vector3(0f, 0.21f, 0f), new Vector3(0.42f, 0.42f, 0.42f), matSillaMadera, false);
+
+        // 5. Vereda exterior al Oeste del puente + árboles frondosos a la derecha (Sur, Foto 3)
+        CrearCaja("Vereda_Exterior_Oeste", ent.transform,
+            new Vector3(-15.5f, -0.32f, 4.0f), new Vector3(7.2f, 0.20f, 44.0f), matConcreto, true);
+        CrearArbolFrondoso("Arbol_Entrada_Sur_1", ent.transform, new Vector3(-5.8f, -0.22f, 2.2f), 4.6f, 3.6f);
+        CrearArbolFrondoso("Arbol_Entrada_Sur_2", ent.transform, new Vector3(-4.2f, -0.22f, -1.8f), 5.2f, 4.0f);
     }
 
     // =========================================================================
