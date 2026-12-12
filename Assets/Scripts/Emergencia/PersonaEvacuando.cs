@@ -64,9 +64,15 @@ public class PersonaEvacuando : MonoBehaviour
     float temporizadorDesorientado;
     float temporizadorSeguir;
     float temporizadorRecalculo;
+    bool rescatado;
     Vector3 centroDesorientado;
     TextMeshPro etiquetaEstado;
     Transform camaraPrincipal;
+
+    public bool RequiereRescate =>
+        comportamientoAlarma == ComportamientoAlarma.DesorientadaHastaGuia
+        || comportamientoAlarma == ComportamientoAlarma.QuietaHastaGuia;
+    public bool FueRescatado => rescatado;
 
     static readonly int PropBaseColor = Shader.PropertyToID("_BaseColor");
 
@@ -233,6 +239,7 @@ public class PersonaEvacuando : MonoBehaviour
                 bool cercaEncuentro = puntoEncuentro != null && Vector3.Distance(transform.position, puntoEncuentro.position) < 14.0f;
                 if (enExteriorPlantaBaja || cercaEncuentro)
                 {
+                    rescatado = true;
                     MostrarEtiqueta("¡A salvo!", new Color(0.3f, 1f, 0.45f));
                     IniciarEvacuacionDirecta();
                 }

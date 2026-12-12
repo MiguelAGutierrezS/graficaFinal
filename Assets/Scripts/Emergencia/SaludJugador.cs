@@ -33,6 +33,7 @@ public class SaludJugador : MonoBehaviour
     float vida;
     float tiempoEnLlamas;
     bool derrotado;
+    bool victoria;
     HumoAmbiente humoAmbiente;
     TextMeshProUGUI textoEstadoHumo;
 
@@ -56,8 +57,23 @@ public class SaludJugador : MonoBehaviour
         tiempoEnLlamas = segundosEnLlamas;
     }
 
+    public void MarcarVictoria()
+    {
+        victoria = true;
+        tiempoEnLlamas = 0f;
+        if (llamasEnVista != null) llamasEnVista.Stop();
+        if (sonidoQuemadura != null) sonidoQuemadura.Stop();
+        if (pantallaRoja != null)
+        {
+            Color c = pantallaRoja.color;
+            c.a = 0f;
+            pantallaRoja.color = c;
+        }
+    }
+
     void Update()
     {
+        if (victoria) return;
         if (derrotado)
         {
             if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame)

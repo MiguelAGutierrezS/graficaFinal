@@ -195,11 +195,9 @@ public static class ConstruirPlazaExterior
             CrearPalmera($"Palmera_{i + 1}", veg.transform, posPalmeras[i], 8.2f + (i % 2) * 1.1f);
         }
 
-        // Jardineras y árboles frondosos en el ingreso Oeste de la plaza (Foto 2)
-        CrearJardineraCuadrada("Jardinera_Oeste_1", veg.transform, new Vector3(-1.2f, 0f, 22.8f), 2.3f);
-        CrearArbolFrondoso("Arbol_Oeste_1", veg.transform, new Vector3(-1.2f, 0f, 22.8f), 4.6f, 3.2f);
-        CrearJardineraCuadrada("Jardinera_Oeste_2", veg.transform, new Vector3(2.8f, 0f, 16.5f), 2.8f);
-        CrearArbolFrondoso("Arbol_Oeste_2", veg.transform, new Vector3(2.8f, 0f, 16.5f), 5.4f, 3.8f);
+        // Jardinera y árbol frondoso en el ingreso Oeste de la plaza (bien afuera de la losa de la azotea)
+        CrearJardineraCuadrada("Jardinera_Oeste_1", veg.transform, new Vector3(-4.2f, 0f, 24.2f), 2.3f);
+        CrearArbolFrondoso("Arbol_Oeste_1", veg.transform, new Vector3(-4.2f, 0f, 24.2f), 4.6f, 3.0f);
 
         // Gran árbol de sombra junto a la mesa de la plaza (Fotos 1 y 6)
         CrearJardineraCuadrada("Jardinera_Arbol_Sombra", veg.transform, new Vector3(67.2f, 0f, 34.4f), 2.4f);

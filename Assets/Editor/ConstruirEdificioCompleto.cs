@@ -1382,6 +1382,11 @@ public static class ConstruirEdificioCompleto
                 jugador.gameObject.AddComponent<ControladorPuertas>();
                 EditorUtility.SetDirty(jugador.gameObject);
             }
+            if (jugador.GetComponent<GestorRescateCiviles>() == null)
+            {
+                jugador.gameObject.AddComponent<GestorRescateCiviles>();
+                EditorUtility.SetDirty(jugador.gameObject);
+            }
 
             // Humo m\u00e1s jugable: da\u00f1o m\u00e1s lento y escalado por piso (PB = 0, P1 < P2 < P3 < P4)
             SaludJugador salud = jugador.GetComponent<SaludJugador>();

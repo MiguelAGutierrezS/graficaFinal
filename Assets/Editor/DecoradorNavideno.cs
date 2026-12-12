@@ -23,11 +23,20 @@ public static class DecoradorNavideno
         mod.ignoreFromBuild = true;
         mod.applyToChildren = true;
 
-        // 1. Planta Baja (Y = 0.00): Árbol principal en lobby + guirnaldas en pasillo Biblioteca/CI Redes + coronas
+        // 1. Planta Baja (Y = 0.00): Árbol principal + luces navideñas en TODA la Planta Baja + pasillo Biblioteca + coronas
         CrearArbolNavidad("Arbol_Navidad_PB_Lobby", root.transform, new Vector3(23.0f, 0f, 12.2f), 1.25f);
         CrearGuirnaldaPasillo("Guirnalda_PB_PasilloBib", root.transform, 38.0f, 75.0f, 0f, 4.0f, 3.22f);
+        CrearGuirnaldaPasillo("Guirnalda_PB_ZonaOeste_Sur", root.transform, 3.0f, 34.0f, 0f, 3.2f, 3.22f);
+        CrearGuirnaldaPasillo("Guirnalda_PB_ZonaOeste_Centro", root.transform, 3.0f, 34.0f, 0f, 9.6f, 3.22f);
+        CrearGuirnaldaPasillo("Guirnalda_PB_Portal", root.transform, 1.5f, 18.0f, 0f, 15.2f, 3.22f);
         CrearCorona("Corona_PB_Asc1", root.transform, new Vector3(27.4f, 2.95f, 7.56f), 0f);
         CrearCorona("Corona_PB_Asc2", root.transform, new Vector3(31.5f, 2.95f, 7.56f), 0f);
+
+        // Luces de Navidad en las escaleras de todos los niveles (PB->P1, P1->P2, P2->P3, P3->P4)
+        for (int esc = 0; esc < 4; esc++)
+        {
+            CrearLucesEscalera($"Luces_Navidad_Escalera_P{esc}", root.transform, esc * PasoPiso);
+        }
 
         // 2. Pisos 1, 2, 3 y 4
         for (int p = 1; p <= 4; p++)
@@ -136,6 +145,33 @@ public static class DecoradorNavideno
                 if (f == 0) continue;
                 CrearEsfera($"Foco_{x:0}_{f}", g.transform, new Vector3(x, yBase + yAlto - 0.11f, zCentro + f * 0.72f), 0.09f, luces[(idx++) % luces.Length]);
             }
+        }
+    }
+
+    static void CrearLucesEscalera(string nombre, Transform padre, float yBase)
+    {
+        GameObject g = CrearGrupo(nombre, padre, new Vector3(0f, yBase, 0f));
+        Material[] luces = { matLuzRoja, matLuzDorada, matLuzVerde, matLuzAzul };
+        float mediaAltura = PasoPiso * 0.5f;
+
+        // Tramo 1 (Este: X = 28.32, sube de Z = 14.2 a 18.2, Y = 1.05 -> mediaAltura + 1.05)
+        for (int i = 0; i <= 7; i++)
+        {
+            float t = i / 7f;
+            Vector3 p1 = Vector3.Lerp(new Vector3(28.32f, 1.08f, 14.2f), new Vector3(28.32f, mediaAltura + 1.08f, 18.2f), t);
+            CrearEsfera($"Luz_T1_{i}", g.transform, p1, 0.10f, luces[i % luces.Length]);
+
+            // Tramo 2 (Oeste: X = 28.08, sube de Z = 18.2 a 14.2, Y = mediaAltura + 1.05 -> PasoPiso + 1.05)
+            Vector3 p2 = Vector3.Lerp(new Vector3(28.08f, mediaAltura + 1.08f, 18.2f), new Vector3(28.08f, PasoPiso + 1.08f, 14.2f), t);
+            CrearEsfera($"Luz_T2_{i}", g.transform, p2, 0.10f, luces[(i + 2) % luces.Length]);
+        }
+
+        // Guirnalda con focos en el techo sobre el descanso intermedio
+        CrearCaja("Guirnalda_Descanso", g.transform, new Vector3(28.2f, mediaAltura + 2.85f, 19.6f), new Vector3(5.6f, 0.14f, 0.14f), matPino);
+        for (int i = 0; i < 6; i++)
+        {
+            float x = Mathf.Lerp(25.8f, 30.6f, i / 5f);
+            CrearEsfera($"Luz_Desc_{i}", g.transform, new Vector3(x, mediaAltura + 2.74f, 19.6f), 0.11f, luces[i % luces.Length]);
         }
     }
 
