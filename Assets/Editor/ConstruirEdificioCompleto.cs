@@ -128,6 +128,9 @@ public static class ConstruirEdificioCompleto
         // 6C. Parqueo de la facultad (Sur, Z < 0), motos con calamina, banderas, Caja y pasillo Biblioteca/CI Redes con rejas cerradas
         ConstruirParqueoYPasilloPB.ConstruirTodo(raiz.transform);
 
+        // 6D. Decoración navideña en todos los pasillos, aulas, laboratorios, oficinas y vestíbulos
+        DecoradorNavideno.DecorarEdificioCompleto(raiz.transform);
+
         // 7. Extintores recogibles, Propagador de incendio y Ruta Bloqueada con NavMeshObstacle (carve)
         CrearExtintoresEdificio(raiz.transform);
         PropagadorIncendio propagador = CrearPropagadorIncendio(raiz.transform, fuegosPropagacion);
@@ -359,9 +362,9 @@ public static class ConstruirEdificioCompleto
         CrearMuroHorizontalConPuerta("Muro_Quiosco_Sur", interiores.transform, 66.8f, 71.0f, 7.4f, 68.2f, 69.7f, matPared, matMarco, matPuertaMadera, true);
         CrearMuroVertical("Muro_Quiosco_Este", interiores.transform, 71.0f, 7.4f, 13.8f, matPared);
 
-        // Baño Planta Baja (X: 76.2..82.0, Z: 13.8..21.0)
+        // Baño Planta Baja (X: 76.2..82.0, Z: 13.8..21.0) — Puerta blanca con señal de BAÑO HOMBRES
         CrearMuroVertical("Muro_Bano_Oeste", interiores.transform, 76.2f, 13.8f, FondoTotal, matPared);
-        CrearMuroHorizontalConPuerta("Muro_Bano_Sur", interiores.transform, 76.2f, AnchoTotal, 13.8f, 78.3f, 79.8f, matPared, matMarco, matPuertaMadera, true);
+        CrearMuroHorizontalConPuerta("Muro_Bano_Sur", interiores.transform, 76.2f, AnchoTotal, 13.8f, 78.3f, 79.8f, matPared, matMarco, matPuertaMadera, true, false, null, 1);
         MobiliarioEdificio.EquiparBano(mobiliario.transform, "Bano_PB", 76.2f, AnchoTotal, 13.8f, FondoTotal, true, true);
 
         // Losa de Techo (suelo del 2do piso) con hueco exacto en escaleras
@@ -546,19 +549,29 @@ public static class ConstruirEdificioCompleto
         }
         else
         {
-            CrearMuroHorizontalConPuerta("Muro_AulaOesteNorte_Sur", alaOeste.transform, 0f, XInicioCuerpo, 11.4f, 15.0f, 16.5f, matPared, matMarco, matPuertaMadera, true, true, $"236-{baseAula + 8}");
-            CrearMuroHorizontalConPuerta("Muro_AulaOesteSur_Norte", alaOeste.transform, 0f, XInicioCuerpo, 7.4f, 15.0f, 16.5f, matPared, matMarco, matPuertaMadera, false, true, $"236-{baseAula + 9}");
+            // Pisos 2 y 3 (ala Oeste sobre la azotea): Oficinas Administrativas en lugar de aulas
+            CrearMuroHorizontalConPuerta("Muro_OficinaAdminNorte_Sur", alaOeste.transform, 0f, XInicioCuerpo, 11.4f, 15.0f, 16.5f, matPared, matMarco, matPuertaMadera, true, true, $"ADM-{indicePiso}A");
+            CrearMuroHorizontalConPuerta("Muro_OficinaAdminSur_Norte", alaOeste.transform, 0f, XInicioCuerpo, 7.4f, 15.0f, 16.5f, matPared, matMarco, matPuertaMadera, false, true, $"ADM-{indicePiso}B");
 
-            MobiliarioEdificio.EquiparAula(mobiliario.transform, $"Aula_{baseAula + 8}", 0.2f, 18.8f, 11.5f, 20.8f, true, true);
-            MobiliarioEdificio.EquiparAula(mobiliario.transform, $"Aula_{baseAula + 9}", 0.2f, 18.8f, 0.2f, 7.3f, false, true);
+            MobiliarioEdificio.EquiparOficinaAdministrativa(mobiliario.transform, $"OficinaAdmin_{indicePiso}N", 0.2f, 18.8f, 11.5f, 20.8f, true);
+            MobiliarioEdificio.EquiparOficinaAdministrativa(mobiliario.transform, $"OficinaAdmin_{indicePiso}S", 0.2f, 18.8f, 0.2f, 7.3f, false);
 
-            CrearEtiqueta($"Label_Aula_{baseAula + 8}", etiquetas.transform, $"AULA {baseAula + 8}", new Vector3(9.5f, 2.8f, 16.2f), 0f);
-            CrearEtiqueta($"Label_Aula_{baseAula + 9}", etiquetas.transform, $"AULA {baseAula + 9}", new Vector3(9.5f, 2.8f, 3.7f), 180f);
+            CrearEtiqueta($"Label_Admin_{indicePiso}N", etiquetas.transform, "OFICINA ADMINISTRATIVA", new Vector3(9.5f, 2.8f, 16.2f), 0f);
+            CrearEtiqueta($"Label_Admin_{indicePiso}S", etiquetas.transform, "OFICINA ADMINISTRATIVA", new Vector3(9.5f, 2.8f, 3.7f), 180f);
         }
 
         if (tieneEscaleraArriba)
         {
-            CrearLosaConHuecoEscalera($"Losa_Techo_Piso{indicePiso}", estructura.transform, AlturaLibre, 0f, AnchoTotal, matLosa);
+            if (indicePiso == 2)
+            {
+                // Piso 2 -> Piso 3: hueco real de derrumbe en medio del pasillo (X: 52.0..57.5, Z: 7.4..11.4)
+                CrearLosaPiso2ConHuecoDerrumbe($"Losa_Techo_Piso{indicePiso}", estructura.transform, AlturaLibre, 0f, AnchoTotal, matLosa);
+                ConstruirDerrumbePiso2(estructura.transform);
+            }
+            else
+            {
+                CrearLosaConHuecoEscalera($"Losa_Techo_Piso{indicePiso}", estructura.transform, AlturaLibre, 0f, AnchoTotal, matLosa);
+            }
             ConstruirEscaleraEnU(escaleras.transform, $"P{indicePiso}_P{indicePiso + 1}", PasoPiso);
         }
         else
@@ -569,6 +582,12 @@ public static class ConstruirEdificioCompleto
                 new Vector3(AnchoTotal, GrosorLosa, FondoTotal), matLosa);
 
             MobiliarioEdificio.ConstruirEscaleraTechoPiso4(escaleras.transform);
+        }
+
+        if (indicePiso == 3)
+        {
+            // Bordes fracturados alrededor del hueco de derrumbe en el pasillo del Piso 3
+            ConstruirBordesHuecoPiso3(estructura.transform);
         }
 
         string tag = $"P{indicePiso}";
@@ -644,7 +663,7 @@ public static class ConstruirEdificioCompleto
         CrearMuroVertical("Div_A5_Abierta", intl.transform, 65.6f, 11.4f, FondoTotal, matPared);
 
         CrearMuroVertical("Muro_BanoM_Oeste", intl.transform, 76.2f, 11.4f, FondoTotal, matPared);
-        CrearMuroHorizontalConPuerta("Muro_BanoM_Sur", intl.transform, 76.2f, AnchoTotal, 11.4f, 78.2f, 79.6f, matPared, matMarco, matPuertaMadera, true, true, "BAÑO H");
+        CrearMuroHorizontalConPuerta("Muro_BanoM_Sur", intl.transform, 76.2f, AnchoTotal, 11.4f, 78.2f, 79.6f, matPared, matMarco, matPuertaMadera, true, true, "BAÑO H", 1);
 
         // --- FILA SUR: DIRECCION (19.0..25.4), ASCENSORES (25.4..33.6), AULA 2 (33.6..45.0), AULA 4 (45.0..56.4), AULA 6 (56.4..67.8), AULA 7 (67.8..76.2), BAÑO F (76.2..82.0) ---
         CrearMuroHorizontalConPuerta("Muro_Dir1_Norte", intl.transform, XInicioCuerpo, 25.4f, 7.4f, 23.0f, 24.4f, matPared, matMarco, matPuertaMadera, false, true, "DIR");
@@ -663,7 +682,7 @@ public static class ConstruirEdificioCompleto
         CrearMuroHorizontalConPuerta("Muro_Aula7_Norte", intl.transform, 67.8f, 76.2f, 7.4f, 69.2f, 70.6f, matPared, matMarco, matPuertaMadera, false, true, $"236-{baseAula + 7}");
         CrearMuroVertical("Div_A7_BF", intl.transform, 76.2f, 0f, 7.4f, matPared);
 
-        CrearMuroHorizontalConPuerta("Muro_BanoF_Norte", intl.transform, 76.2f, AnchoTotal, 7.4f, 78.2f, 79.6f, matPared, matMarco, matPuertaMadera, false, true, "BAÑO M");
+        CrearMuroHorizontalConPuerta("Muro_BanoF_Norte", intl.transform, 76.2f, AnchoTotal, 7.4f, 78.2f, 79.6f, matPared, matMarco, matPuertaMadera, false, true, "BAÑO M", 2);
 
         if (conSillasZonaAbierta)
         {
@@ -953,6 +972,84 @@ public static class ConstruirEdificioCompleto
         CrearCaja(nombre + "_Sur", grupo.transform, new Vector3((xMin + xMax) * 0.5f, yCentro, EscZMin * 0.5f), new Vector3(xMax - xMin, GrosorLosa, EscZMin), mat);
         CrearCaja(nombre + "_NorteOeste", grupo.transform, new Vector3((xMin + EscXMin) * 0.5f, yCentro, (EscZMin + FondoTotal) * 0.5f), new Vector3(EscXMin - xMin, GrosorLosa, FondoTotal - EscZMin), mat);
         CrearCaja(nombre + "_NorteEste", grupo.transform, new Vector3((EscXMax + xMax) * 0.5f, yCentro, (EscZMin + FondoTotal) * 0.5f), new Vector3(xMax - EscXMax, GrosorLosa, FondoTotal - EscZMin), mat);
+    }
+
+    // Losa entre Piso 2 y Piso 3 con hueco real del derrumbe en medio del pasillo (X: 52.0..57.5, Z: 7.4..11.4)
+    static void CrearLosaPiso2ConHuecoDerrumbe(string nombre, Transform padre, float yBase, float xMin, float xMax, Material mat)
+    {
+        GameObject grupo = CrearGrupo(nombre, padre);
+        float yCentro = yBase + GrosorLosa * 0.5f;
+        float hxMin = 52.0f, hxMax = 57.5f, hzMin = 7.4f, hzMax = 11.4f;
+
+        // Parte Norte (igual, con hueco de escaleras)
+        CrearCaja(nombre + "_NorteOeste", grupo.transform, new Vector3((xMin + EscXMin) * 0.5f, yCentro, (EscZMin + FondoTotal) * 0.5f), new Vector3(EscXMin - xMin, GrosorLosa, FondoTotal - EscZMin), mat);
+        CrearCaja(nombre + "_NorteEste", grupo.transform, new Vector3((EscXMax + xMax) * 0.5f, yCentro, (EscZMin + FondoTotal) * 0.5f), new Vector3(xMax - EscXMax, GrosorLosa, FondoTotal - EscZMin), mat);
+
+        // Parte Sur (Z: 0..14.0) partida alrededor del hueco de derrumbe (hxMin..hxMax, hzMin..hzMax)
+        CrearCaja(nombre + "_Sur_Oeste", grupo.transform, new Vector3((xMin + hxMin) * 0.5f, yCentro, EscZMin * 0.5f), new Vector3(hxMin - xMin, GrosorLosa, EscZMin), mat);
+        CrearCaja(nombre + "_Sur_Este", grupo.transform, new Vector3((hxMax + xMax) * 0.5f, yCentro, EscZMin * 0.5f), new Vector3(xMax - hxMax, GrosorLosa, EscZMin), mat);
+        CrearCaja(nombre + "_Hueco_FranjaSur", grupo.transform, new Vector3((hxMin + hxMax) * 0.5f, yCentro, hzMin * 0.5f), new Vector3(hxMax - hxMin, GrosorLosa, hzMin), mat);
+        CrearCaja(nombre + "_Hueco_FranjaNorte", grupo.transform, new Vector3((hxMin + hxMax) * 0.5f, yCentro, (hzMax + EscZMin) * 0.5f), new Vector3(hxMax - hxMin, GrosorLosa, EscZMin - hzMax), mat);
+    }
+
+    // Derrumbe en el pasillo del Piso 2: bloquea paso desde escaleras (Oeste) hacia baños (Este),
+    // pero ofrece una losa inclinada de salida unidireccional desde el lado de los baños (Este) hacia las escaleras (Oeste).
+    static void ConstruirDerrumbePiso2(Transform padre)
+    {
+        GameObject d = CrearGrupo("Derrumbe_Piso3_En_Piso2", padre);
+
+        // Muro vertical de escombros en el lado Oeste (X = 52.0..55.4, altura 2.05m): imposible subir desde las escaleras!
+        CrearCaja("Bloque_Esc_Oeste_1", d.transform, new Vector3(53.7f, 1.02f, 9.4f), new Vector3(3.4f, 2.04f, 3.92f), matEscombros);
+        CrearCaja("Bloque_Esc_Irreg_1", d.transform, new Vector3(52.3f, 0.72f, 8.2f), new Vector3(1.1f, 1.44f, 1.4f), matPortalGris).transform.localRotation = Quaternion.Euler(4f, 12f, -5f);
+        CrearCaja("Bloque_Esc_Irreg_2", d.transform, new Vector3(52.4f, 0.85f, 10.6f), new Vector3(1.2f, 1.70f, 1.3f), matEscombros).transform.localRotation = Quaternion.Euler(-5f, -15f, 6f);
+        CrearCaja("Viga_Derrumbe_Oeste", d.transform, new Vector3(52.1f, 1.92f, 9.4f), new Vector3(0.45f, 0.35f, 3.85f), matPortalGris);
+
+        // Rampa de losa caída en el lado Este (baños -> cima de escombros: X = 61.6 Y=0 hasta X = 55.2 Y=2.02, ~17.5 grados)
+        // Permite subir caminando desde el lado de los baños y caer al lado de las escaleras para escapar!
+        Vector3 inicioRampa = new Vector3(61.6f, -0.05f, 9.4f);
+        Vector3 finRampa = new Vector3(55.2f, 2.00f, 9.4f);
+        CrearLosaInclinada("Rampa_Escape_Escombros", d.transform, inicioRampa, finRampa, 3.85f, 0.24f, matEscombros);
+
+        // Escombros decorativos a los costados de la rampa (sin bloquear el paso)
+        CrearCaja("Escombro_Lado_N", d.transform, new Vector3(57.8f, 0.65f, 11.1f), new Vector3(1.2f, 0.9f, 0.55f), matEscombros).transform.localRotation = Quaternion.Euler(8f, 18f, -10f);
+        CrearCaja("Escombro_Lado_S", d.transform, new Vector3(58.4f, 0.55f, 7.7f), new Vector3(1.1f, 0.8f, 0.55f), matEscombros).transform.localRotation = Quaternion.Euler(-7f, -20f, 12f);
+
+        // NavMeshLink unidireccional (Este -> Oeste) para que NPCs del lado Este del Piso 2 evacuen por la rampa
+        GameObject linkObj = CrearGrupo("Link_Escape_Derrumbe_P2", d.transform);
+        NavMeshLink link = linkObj.AddComponent<NavMeshLink>();
+        link.startPoint = new Vector3(55.4f, 2.02f, 9.4f);
+        link.endPoint = new Vector3(51.0f, 0.0f, 9.4f);
+        link.width = 3.2f;
+        link.bidirectional = false;
+        link.autoUpdate = true;
+    }
+
+    // Bordes fracturados y varillas alrededor del hueco del derrumbe en el Piso 3 + NavMeshLink de bajada al Piso 2
+    static void ConstruirBordesHuecoPiso3(Transform padre)
+    {
+        GameObject h = CrearGrupo("Hueco_Derrumbe_Piso3", padre);
+
+        // Trozos de losa fracturada y varillas dobladas en los bordes Oeste (52.0) y Este (57.5) del hueco
+        CrearCaja("Borde_Roto_Oeste_1", h.transform, new Vector3(52.05f, 0.06f, 8.2f), new Vector3(0.45f, 0.14f, 1.5f), matEscombros).transform.localRotation = Quaternion.Euler(0f, 12f, -18f);
+        CrearCaja("Borde_Roto_Oeste_2", h.transform, new Vector3(52.05f, 0.06f, 10.4f), new Vector3(0.50f, 0.14f, 1.4f), matEscombros).transform.localRotation = Quaternion.Euler(0f, -10f, -22f);
+        CrearCaja("Borde_Roto_Este_1", h.transform, new Vector3(57.45f, 0.06f, 8.4f), new Vector3(0.48f, 0.14f, 1.5f), matEscombros).transform.localRotation = Quaternion.Euler(0f, -8f, 16f);
+        CrearCaja("Borde_Roto_Este_2", h.transform, new Vector3(57.45f, 0.06f, 10.5f), new Vector3(0.45f, 0.14f, 1.4f), matEscombros).transform.localRotation = Quaternion.Euler(0f, 14f, 20f);
+
+        for (int i = 0; i < 4; i++)
+        {
+            float zv = 7.9f + i * 1.0f;
+            CrearCaja($"Varilla_O_{i}", h.transform, new Vector3(52.35f, -0.08f, zv), new Vector3(0.75f, 0.03f, 0.03f), matMarco).transform.localRotation = Quaternion.Euler(0f, 0f, -25f);
+            CrearCaja($"Varilla_E_{i}", h.transform, new Vector3(57.15f, -0.08f, zv), new Vector3(0.75f, 0.03f, 0.03f), matMarco).transform.localRotation = Quaternion.Euler(0f, 0f, 25f);
+        }
+
+        // NavMeshLink unidireccional de bajada (Piso 3 lado Este del hueco -> Piso 2 rampa lado Este)
+        GameObject linkObj = CrearGrupo("Link_Bajada_Hueco_P3_P2", h.transform);
+        NavMeshLink link = linkObj.AddComponent<NavMeshLink>();
+        link.startPoint = new Vector3(58.3f, 0.0f, 9.4f);
+        link.endPoint = new Vector3(61.8f, -PasoPiso, 9.4f);
+        link.width = 3.2f;
+        link.bidirectional = false;
+        link.autoUpdate = true;
     }
 
     static void AgregarFuegosConfigurados(Transform padre, string prefijo, Vector3[] posiciones, List<Fuego> destino, bool esGrande, float escalaIni, float escalaMax)
@@ -1375,7 +1472,7 @@ public static class ConstruirEdificioCompleto
         CrearCaja(nombre, padre, new Vector3(x, AlturaLibre * 0.5f, (z1 + z2) * 0.5f), new Vector3(GrosorPared, AlturaLibre, largo + GrosorPared), mat);
     }
 
-    static void CrearMuroHorizontalConPuerta(string nombre, Transform padre, float x1, float x2, float z, float px1, float px2, Material mat, Material marco, Material matHoja, bool abrirNorte, bool estiloFacultadPisos = false, string codigoPlaca = null)
+    static void CrearMuroHorizontalConPuerta(string nombre, Transform padre, float x1, float x2, float z, float px1, float px2, Material mat, Material marco, Material matHoja, bool abrirNorte, bool estiloFacultadPisos = false, string codigoPlaca = null, int tipoBano = 0)
     {
         GameObject grupo = CrearGrupo(nombre, padre);
         if (px1 > x1 + 0.02f) CrearMuroHorizontal(nombre + "_Izq", grupo.transform, x1, px1, z, mat);
@@ -1405,6 +1502,12 @@ public static class ConstruirEdificioCompleto
             else
             {
                 CrearCaja(nombre + "_ManijaFront", hoja.transform, new Vector3(0.36f, -0.15f, 0.5f), new Vector3(0.10f, 0.08f, 1.4f), marco);
+            }
+
+            // Puerta blanca con señal "BAÑO" y figura de hombre (1) o mujer (2)
+            if (tipoBano == 1 || tipoBano == 2)
+            {
+                MobiliarioEdificio.AplicarEstiloPuertaBano(grupo.transform, hoja.transform, cx, z, abrirNorte, tipoBano == 1);
             }
 
             float angAbierta = abrirNorte ? -85f : 85f;

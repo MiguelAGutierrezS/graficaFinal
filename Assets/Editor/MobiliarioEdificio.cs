@@ -236,17 +236,15 @@ public static class MobiliarioEdificio
         float zCortina = ventanaAlNorte ? zMax - 0.18f : zMin + 0.18f;
         CrearCortina(grupo.transform, "Cortinas_Lab", new Vector3((xMin + xMax) * 0.5f, 1.80f, zCortina), anchoX - 1.4f, 2.30f, true, matCortinaAzul);
 
-        // Filas de mesas partidas por un pasillo central (Z) y terminando antes de la puerta (X)
+        // Filas de mesas partidas por un pasillo central (Z) y con margen amplio antes de la puerta (X) para no chocar
         float dirDesdeFrente = frenteEnXMin ? 1f : -1f;
         float xInicio = frenteEnXMin ? xMin + 2.05f : xMax - 2.05f;
-        float xFin = frenteEnXMin ? xMax - 2.45f : xMin + 2.45f;
+        float margenPuerta = anchoX >= 10.2f ? 3.65f : 3.15f;
+        float xFin = frenteEnXMin ? xMax - margenPuerta : xMin + margenPuerta;
         float largoZona = Mathf.Abs(xFin - xInicio);
 
-        // Laboratorios: se quita 1 fila de mesas y computadoras (de 6 pasa a 5, o de 3 a 2 en el lab corto)
-        int numFilas = anchoX >= 10.2f
-            ? Mathf.Max(6, Mathf.FloorToInt(largoZona / 1.25f) + 1)
-            : Mathf.Clamp(Mathf.FloorToInt(largoZona / 1.45f) + 1, 2, 4);
-        numFilas = Mathf.Clamp(numFilas - 1, 2, 6);
+        // Laboratorios: se quita la última fila para que nunca choque con la puerta (4 filas en labs largos, 2 en el corto)
+        int numFilas = anchoX >= 10.2f ? 4 : 2;
         float pasoX = numFilas > 1 ? largoZona / (numFilas - 1) : 0f;
 
         // Mesas pegadas hasta las paredes de ambos lados (zMin y zMax), con pasillo central de 1.50m
@@ -790,6 +788,132 @@ public static class MobiliarioEdificio
 
         CrearCaja("PortaCartel_MarcoAzul", grupoMuro, new Vector3(xCostado, 1.55f, zCara), new Vector3(0.48f, 1.05f, 0.03f), matPlacaAzulAula, false);
         CrearCaja("PortaCartel_Hoja", grupoMuro, new Vector3(xCostado, 1.55f, zCara + dirCara * 0.02f), new Vector3(0.40f, 0.95f, 0.01f), matMesaBlanca, false);
+    }
+
+    // =========================================================================
+    // 2J. PUERTA BLANCA DE BAÑO CON LETRERO "BAÑO" Y FIGURA HOMBRE / MUJER
+    // =========================================================================
+    public static void AplicarEstiloPuertaBano(Transform grupoMuro, Transform hojaPuerta, float cx, float z, bool abrirNorte, bool esHombres)
+    {
+        CargarMateriales();
+        // Hoja blanca brillante para diferenciar claramente los baños del resto de puertas
+        if (hojaPuerta.TryGetComponent<Renderer>(out var r)) r.sharedMaterial = matCeramicaBlanca;
+
+        // Oculta la ventanita de vidrio si la tenía (un baño no lleva ventanita transparente en la hoja)
+        Transform vent = hojaPuerta.Find("Ventanita_Puerta");
+        if (vent != null) Object.DestroyImmediate(vent.gameObject);
+
+        float dirCara = abrirNorte ? -1f : 1f;
+        float rotTxt = abrirNorte ? 0f : 180f;
+        Material matPlaca = esHombres ? matPlacaAzulAula : ObtenerOCrear("Mat_Placa_BanoMujer", new Color(0.82f, 0.18f, 0.48f), 0f, 0.35f);
+
+        // Cartel grande sobre la propia puerta blanca (cara hacia el pasillo)
+        Transform placa = CrearGrupo("Senal_Bano_Puerta", hojaPuerta, new Vector3(0f, 0.14f, dirCara * 0.65f)).transform;
+        // Compensar escala no uniforme de la hoja para que el pictograma quede proporcionado
+        Vector3 invEsc = new Vector3(
+            1f / Mathf.Max(0.01f, hojaPuerta.localScale.x),
+            1f / Mathf.Max(0.01f, hojaPuerta.localScale.y),
+            1f / Mathf.Max(0.01f, hojaPuerta.localScale.z));
+        placa.localScale = invEsc;
+
+        CrearCaja("Placa_Fondo", placa, Vector3.zero, new Vector3(0.46f, 0.56f, 0.025f), matPlaca, false);
+        CrearEtiqueta("Txt_Bano_Puerta", placa, esHombres ? "BAÑO\nHOMBRES" : "BAÑO\nMUJERES",
+            new Vector3(0f, 0.17f, dirCara * 0.02f), rotTxt, 0.95f, Color.white);
+
+        // Figura/silueta blanca de Hombre o Mujer debajo del texto "BAÑO"
+        float zFig = dirCara * 0.018f;
+        GameObject cabeza = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        cabeza.name = "Figura_Cabeza";
+        cabeza.transform.SetParent(placa, false);
+        cabeza.transform.localPosition = new Vector3(0f, 0.01f, zFig);
+        cabeza.transform.localScale = new Vector3(0.08f, 0.08f, 0.02f);
+        if (cabeza.TryGetComponent<Collider>(out var c1)) Object.DestroyImmediate(c1);
+        cabeza.GetComponent<Renderer>().sharedMaterial = matCeramicaBlanca;
+
+        if (esHombres)
+        {
+            // Silueta Hombre: torso rectangular + 2 piernas rectas
+            CrearCaja("Figura_Torso_H", placa, new Vector3(0f, -0.09f, zFig), new Vector3(0.12f, 0.11f, 0.02f), matCeramicaBlanca, false);
+            CrearCaja("Figura_PiernaI_H", placa, new Vector3(-0.032f, -0.19f, zFig), new Vector3(0.042f, 0.11f, 0.02f), matCeramicaBlanca, false);
+            CrearCaja("Figura_PiernaD_H", placa, new Vector3(0.032f, -0.19f, zFig), new Vector3(0.042f, 0.11f, 0.02f), matCeramicaBlanca, false);
+        }
+        else
+        {
+            // Silueta Mujer: torso + falda ancha escalonada + 2 piernas
+            CrearCaja("Figura_Torso_M", placa, new Vector3(0f, -0.065f, zFig), new Vector3(0.085f, 0.065f, 0.02f), matCeramicaBlanca, false);
+            CrearCaja("Figura_Falda1_M", placa, new Vector3(0f, -0.11f, zFig), new Vector3(0.135f, 0.045f, 0.02f), matCeramicaBlanca, false);
+            CrearCaja("Figura_Falda2_M", placa, new Vector3(0f, -0.15f, zFig), new Vector3(0.185f, 0.045f, 0.02f), matCeramicaBlanca, false);
+            CrearCaja("Figura_PiernaI_M", placa, new Vector3(-0.032f, -0.205f, zFig), new Vector3(0.035f, 0.075f, 0.02f), matCeramicaBlanca, false);
+            CrearCaja("Figura_PiernaD_M", placa, new Vector3(0.032f, -0.205f, zFig), new Vector3(0.035f, 0.075f, 0.02f), matCeramicaBlanca, false);
+        }
+
+        // Letrero adicional arriba del marco de la puerta "BAÑO"
+        float zCaraMuro = z + dirCara * 0.13f;
+        CrearCaja("Letrero_Bano_Sup", grupoMuro, new Vector3(cx, 2.52f, zCaraMuro), new Vector3(0.90f, 0.24f, 0.03f), matPlaca, false);
+        CrearEtiqueta("Txt_Bano_Sup", grupoMuro, esHombres ? "BAÑO HOMBRES" : "BAÑO MUJERES",
+            new Vector3(cx, 2.52f, zCaraMuro + dirCara * 0.025f), rotTxt, 0.95f, Color.white);
+    }
+
+    // =========================================================================
+    // 2K. OFICINAS ADMINISTRATIVAS (PISOS 2 Y 3 SOBRE LA AZOTEA, X: 0..19)
+    //     Reemplaza las aulas del ala Oeste por oficinas administrativas reales:
+    //     divisiones de oficina, escritorios ejecutivos con PC, archivadores y sillas.
+    // =========================================================================
+    public static void EquiparOficinaAdministrativa(Transform padre, string nombre, float xMin, float xMax, float zMin, float zMax, bool ventanaAlNorte)
+    {
+        CargarMateriales();
+        GameObject g = CrearGrupo($"Equip_{nombre}", padre);
+
+        float anchoX = xMax - xMin;
+        float zCentro = (zMin + zMax) * 0.5f;
+        float zVentana = ventanaAlNorte ? zMax - 0.18f : zMin + 0.18f;
+        float zParedPasillo = ventanaAlNorte ? zMin + 0.35f : zMax - 0.35f;
+
+        // Cortinas azules sobre las ventanas exteriores
+        CrearCortina(g.transform, "Cortinas_Oficina", new Vector3((xMin + xMax) * 0.5f, 1.80f, zVentana), anchoX - 1.4f, 2.30f, true, matCortinaAzul);
+
+        // 2 divisiones internas parciales (madera + vidrio) creando 3 cubículos/despachos administrativos
+        // Dejando X = 14.2..18.8 libre frente a la puerta (X = 15.0..16.5) para acceso cómodo
+        float[] xsDiv = { xMin + 4.8f, xMin + 9.6f };
+        foreach (float xd in xsDiv)
+        {
+            float zInicioDiv = ventanaAlNorte ? zMin + 2.2f : zMin + 0.15f;
+            float zFinDiv = ventanaAlNorte ? zMax - 0.15f : zMax - 2.2f;
+            float zMid = (zInicioDiv + zFinDiv) * 0.5f;
+            float len = Mathf.Abs(zFinDiv - zInicioDiv);
+            CrearCaja($"Mampara_Base_{xd:0}", g.transform, new Vector3(xd, 0.60f, zMid), new Vector3(0.08f, 1.20f, len), matMaderaOscura, true);
+            CrearCaja($"Mampara_Vidrio_{xd:0}", g.transform, new Vector3(xd, 1.75f, zMid), new Vector3(0.04f, 1.10f, len), matVidrioClaro, false);
+            CrearCaja($"Mampara_Marco_{xd:0}", g.transform, new Vector3(xd, 2.32f, zMid), new Vector3(0.09f, 0.06f, len), matAluminio, false);
+        }
+
+        // 3 puestos ejecutivos administrativos (escritorio grande + PC + silla + 2 sillas de atención)
+        float[] xsDesp = { xMin + 2.4f, xMin + 7.2f, xMin + 12.0f };
+        for (int i = 0; i < xsDesp.Length; i++)
+        {
+            float xd = xsDesp[i];
+            float zEsc = ventanaAlNorte ? zMax - 2.6f : zMin + 2.6f;
+            float dirFrente = ventanaAlNorte ? -1f : 1f;
+
+            // Escritorio administrativo de madera oscura
+            GameObject esc = CrearGrupo($"Escritorio_Admin_{i + 1}", g.transform, new Vector3(xd, 0f, zEsc));
+            CrearCaja("Tablero", esc.transform, new Vector3(0f, 0.75f, 0f), new Vector3(1.85f, 0.06f, 0.85f), matMaderaOscura, true);
+            CrearCaja("Cajonera", esc.transform, new Vector3(0.62f, 0.37f, 0f), new Vector3(0.52f, 0.72f, 0.78f), matMaderaOscura, false);
+            CrearCaja("Pata_Izq", esc.transform, new Vector3(-0.85f, 0.37f, 0f), new Vector3(0.08f, 0.72f, 0.78f), matMetalGris, false);
+
+            // PC de oficina sobre el escritorio
+            CrearEstacionPC(esc.transform, "PC_Oficina", new Vector3(-0.15f, 0.78f, 0f));
+
+            // Silla del administrativo detrás + 2 sillas de visitantes delante
+            CrearSillaSimple(esc.transform, "Silla_Admin", new Vector3(0f, 0f, -dirFrente * 0.78f), ventanaAlNorte ? 180f : 0f);
+            CrearSillaSimple(esc.transform, "Silla_Visita_1", new Vector3(-0.48f, 0f, dirFrente * 0.88f), ventanaAlNorte ? 0f : 180f);
+            CrearSillaSimple(esc.transform, "Silla_Visita_2", new Vector3(0.48f, 0f, dirFrente * 0.88f), ventanaAlNorte ? 0f : 180f);
+
+            // Archivador metálico gris alto contra la pared del pasillo
+            CrearCaja($"Archivador_{i + 1}", g.transform, new Vector3(xd, 0.82f, zParedPasillo), new Vector3(0.55f, 1.64f, 0.55f), matMetalGris, true);
+        }
+
+        // Mostrador de recepción / atención al público cerca de la entrada (X = 17.6)
+        CrearCaja("Mostrador_Recepcion", g.transform, new Vector3(xMax - 1.15f, 0.52f, zCentro), new Vector3(0.65f, 1.04f, 2.2f), matMaderaOscura, true);
     }
     //    Ocupa toda el ala Oeste (X: 0..19.0, Z: 0..21.0) al salir de las escaleras a la derecha.
     //    Entrada con mampara y puertas de vidrio en X = 19.0, letrero azul y gabinete rojo.

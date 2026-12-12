@@ -690,8 +690,8 @@ public static class PobladorPersonas
             },
             new ConfigPersona {
                 nombre = "Persona_18_P3_PasilloCentro",
-                posInicial = new Vector3(54.0f, y3, 9.4f),
-                rutina = new[] { new Vector3(54.0f, y3, 9.4f), new Vector3(63.7f, y3, 9.4f), new Vector3(63.7f, y3, 13.2f), new Vector3(36.0f, y3, 9.4f) },
+                posInicial = new Vector3(48.0f, y3, 9.4f),
+                rutina = new[] { new Vector3(48.0f, y3, 9.4f), new Vector3(36.0f, y3, 9.4f), new Vector3(44.5f, y3, 13.0f), new Vector3(48.0f, y3, 9.4f) },
                 comportamiento = PersonaEvacuando.ComportamientoAlarma.EvacuacionDirecta,
                 velRutina = 2.7f, velEvacuacion = 6.0f, color = celeste
             },

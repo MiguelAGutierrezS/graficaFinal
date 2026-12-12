@@ -412,6 +412,71 @@ public static class ConstruirPlazaExterior
         {
             CrearCaja($"Ventana_Vecino_{i + 1}", vecino.transform, new Vector3(91.25f, 2.2f, zsVent[i]), new Vector3(0.12f, 1.8f, 1.6f), matVidrioViejo, false);
         }
+
+        // --- DETALLES ESQUINA SURESTE JUNTO AL PASILLO Y PARQUEO DE MOTOS (FOTOS 1 Y 2) ---
+        Material matRojoAcanalado = ObtenerOCrearColor("Mat_Vecino_RojoAcanalado", new Color(0.64f, 0.16f, 0.18f), 0.1f, 0.30f);
+        Material matTransfVerde = ObtenerOCrearColor("Mat_Transformador_Verde", new Color(0.10f, 0.42f, 0.24f), 0.25f, 0.45f);
+        Material matBasAzul = ObtenerOCrearColor("Mat_Tras_BasAzul", new Color(0.12f, 0.34f, 0.72f), 0f, 0.35f);
+        Material matBasVerde = ObtenerOCrearColor("Mat_Tras_BasVerde", new Color(0.10f, 0.52f, 0.24f), 0f, 0.35f);
+
+        // Extensión de adoquines de la esquina Sureste + cuadro de pasto verde + tapas de registro (Fotos 1 y 2)
+        CrearCaja("Adoquin_Esquina_Sureste", trasera.transform, new Vector3(84.2f, -0.095f, -6.2f), new Vector3(10.0f, 0.20f, 12.6f), matAdoquin, true);
+        CrearCaja("Pasto_Esquina_Sureste", trasera.transform, new Vector3(88.8f, -0.085f, -3.2f), new Vector3(4.8f, 0.20f, 7.6f), matPasto, false);
+        CrearCaja("Tapa_Reg_SE_1", trasera.transform, new Vector3(81.6f, 0.02f, -1.6f), new Vector3(1.1f, 0.05f, 1.1f), matConcreto, false);
+        CrearCaja("Tapa_Reg_SE_2", trasera.transform, new Vector3(80.6f, 0.02f, -1.1f), new Vector3(0.65f, 0.05f, 0.65f), matConcreto, false);
+
+        // Transformador eléctrico verde oscuro con triángulo amarillo sobre la plataforma (Foto 2)
+        CrearCaja("Transformador_Verde", trasera.transform, new Vector3(86.4f, 1.25f, 5.2f), new Vector3(1.15f, 1.35f, 1.15f), matTransfVerde, true);
+        CrearCaja("Transformador_Peligro", trasera.transform, new Vector3(86.4f, 1.48f, 4.61f), new Vector3(0.28f, 0.32f, 0.03f), matRiesgoAmarillo, false);
+
+        // Pabellón vecino con fachada ROJA acanalada escalonada en el lado Este-Sur (Foto 2: X = 91.5, Z = -10..8)
+        CrearCaja("Vecino_Sur_Base", vecino.transform, new Vector3(92.4f, 4.2f, -2.5f), new Vector3(2.2f, 8.4f, 16.5f), matEdificioViejo, true);
+        for (int s = 0; s < 14; s++)
+        {
+            float zs = -9.5f + s * 1.15f;
+            float yBase = zs < -3.0f ? 3.4f : Mathf.Lerp(3.4f, 5.6f, (zs + 3.0f) / 10.5f);
+            float altoPanel = 7.4f - yBase;
+            CrearCaja($"Panel_Rojo_Acan_{s}", vecino.transform, new Vector3(91.15f, yBase + altoPanel * 0.5f, zs), new Vector3(0.32f, altoPanel, 0.78f), matRojoAcanalado, false);
+        }
+        CrearCaja("Muro_Perforado_Rojo", vecino.transform, new Vector3(91.22f, 1.65f, -7.2f), new Vector3(0.18f, 3.2f, 4.2f), matRojoAcanalado, false);
+        // Pedestal de concreto con 2 dispensadores/bebederos grises (Foto 2)
+        CrearCaja("Pedestal_Vecino_SE", trasera.transform, new Vector3(89.6f, 0.42f, -8.5f), new Vector3(2.4f, 0.84f, 2.2f), matConcretoOsc, true);
+        CrearCaja("Dispensador_SE_1", trasera.transform, new Vector3(89.4f, 1.35f, -8.2f), new Vector3(0.55f, 1.05f, 0.55f), matConcreto, false);
+        CrearCaja("Dispensador_SE_2", trasera.transform, new Vector3(89.4f, 1.35f, -9.1f), new Vector3(0.55f, 1.05f, 0.55f), matConcreto, false);
+
+        // Estación de 3 basureros de reciclaje (azul PAPEL, amarillo METAL, verde VIDRIO) en primer plano (Foto 2)
+        GameObject estBas = CrearGrupo("Estacion_Reciclaje_SE", trasera.transform, new Vector3(83.2f, 0f, -10.8f));
+        CrearCaja("Rec_Azul_Papel", estBas.transform, new Vector3(-0.62f, 0.48f, 0f), new Vector3(0.52f, 0.96f, 0.45f), matBasAzul, true);
+        CrearCaja("Rec_Amarillo_Metal", estBas.transform, new Vector3(0f, 0.48f, 0f), new Vector3(0.52f, 0.96f, 0.45f), matBasuraAmarillo, true);
+        CrearCaja("Rec_Verde_Vidrio", estBas.transform, new Vector3(0.62f, 0.48f, 0f), new Vector3(0.52f, 0.96f, 0.45f), matBasVerde, true);
+
+        // Basureros rojo y azul pegados a la pared Este del edificio (Fotos 1 y 2)
+        CrearCaja("Basurero_Este_Rojo", trasera.transform, new Vector3(82.45f, 0.36f, 4.2f), new Vector3(0.42f, 0.72f, 0.42f), matBasuraRojo, true);
+        CrearCaja("Basurero_Este_Azul", trasera.transform, new Vector3(82.45f, 0.36f, 4.75f), new Vector3(0.42f, 0.72f, 0.42f), matBasAzul, true);
+
+        // Poste eléctrico alto de hormigón con cruceta en la esquina Sureste (Foto 1)
+        GameObject posteElec = CrearGrupo("Poste_Electrico_SE", trasera.transform, new Vector3(85.0f, 0f, -2.0f));
+        GameObject fuste = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        fuste.name = "Fuste";
+        fuste.transform.SetParent(posteElec.transform, false);
+        fuste.transform.localPosition = new Vector3(0f, 5.2f, 0f);
+        fuste.transform.localScale = new Vector3(0.32f, 5.2f, 0.32f);
+        fuste.GetComponent<Renderer>().sharedMaterial = matConcretoOsc;
+        CrearCaja("Cruceta_Sup", posteElec.transform, new Vector3(0f, 9.8f, 0f), new Vector3(2.2f, 0.14f, 0.14f), matPosteNegro, false);
+        CrearCaja("Cruceta_Inf", posteElec.transform, new Vector3(0f, 9.1f, 0f), new Vector3(2.2f, 0.14f, 0.14f), matPosteNegro, false);
+
+        // Ventanitas con barrotes y reflectores de brazo inclinado en la esquina Sureste del edificio (Foto 1)
+        for (int p = 0; p < 3; p++)
+        {
+            float yv = p * 3.70f + 1.85f;
+            CrearCaja($"Ventana_SE_P{p}", trasera.transform, new Vector3(80.6f, yv, -0.14f), new Vector3(1.15f, 0.95f, 0.08f), matVidrioViejo, false);
+            for (int b = 0; b < 4; b++)
+                CrearCaja($"Barrote_SE_{p}_{b}", trasera.transform, new Vector3(80.6f, yv - 0.32f + b * 0.21f, -0.19f), new Vector3(1.15f, 0.04f, 0.04f), matMetalBlanco, false);
+        }
+        GameObject ref1 = CrearCaja("Reflector_Pared_SE_1", trasera.transform, new Vector3(79.4f, 4.1f, -0.55f), new Vector3(0.10f, 0.10f, 0.95f), matPosteNegro, false);
+        ref1.transform.localRotation = Quaternion.Euler(-35f, -15f, 0f);
+        GameObject ref2 = CrearCaja("Reflector_Pared_SE_2", trasera.transform, new Vector3(82.55f, 4.1f, 1.8f), new Vector3(0.95f, 0.10f, 0.10f), matPosteNegro, false);
+        ref2.transform.localRotation = Quaternion.Euler(0f, 0f, 35f);
     }
 
     static void ConstruirDetallesFachadaNorte(Transform padre)
@@ -519,11 +584,49 @@ public static class ConstruirPlazaExterior
         CrearCaja("Respaldo", silla.transform, new Vector3(0f, 0.72f, 0.20f), new Vector3(0.46f, 0.48f, 0.05f), matSillaMadera, false);
         CrearCaja("Patas", silla.transform, new Vector3(0f, 0.21f, 0f), new Vector3(0.42f, 0.42f, 0.42f), matSillaMadera, false);
 
-        // 5. Vereda exterior al Oeste del puente + árboles frondosos a la derecha (Sur, Foto 3)
+        // 5. Vereda exterior al Oeste del puente + toldos de calamina (iguales a los del pasillo del parqueo) + árboles
         CrearCaja("Vereda_Exterior_Oeste", ent.transform,
             new Vector3(-15.5f, -0.32f, 4.0f), new Vector3(7.2f, 0.20f, 44.0f), matConcreto, true);
+
+        Material matCalaminaToldo = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materiales/Parqueo/Mat_Parq_Calamina.mat") ?? matBarandaTub;
+        Material matBancaToldo = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materiales/Parqueo/Mat_Parq_MaderaOsc.mat") ?? matSillaMadera;
+        // Dos tramos largos de toldo con techo de calamina y bancas a ambos lados del puente + tramo techado frente al puente
+        CrearToldoPasilloOeste("Toldo_Entrada_Sur", ent.transform, new Vector3(-15.0f, -0.22f, -4.4f), 22.0f, 3.4f, matCalaminaToldo, matBarandaTub, matBancaToldo, true);
+        CrearToldoPasilloOeste("Toldo_Entrada_Puente", ent.transform, new Vector3(-15.0f, -0.22f, 9.5f), 5.8f, 3.4f, matCalaminaToldo, matBarandaTub, matBancaToldo, false);
+        CrearToldoPasilloOeste("Toldo_Entrada_Norte", ent.transform, new Vector3(-15.0f, -0.22f, 18.8f), 12.8f, 3.4f, matCalaminaToldo, matBarandaTub, matBancaToldo, true);
+
         CrearArbolFrondoso("Arbol_Entrada_Sur_1", ent.transform, new Vector3(-5.8f, -0.22f, 2.2f), 4.6f, 3.6f);
         CrearArbolFrondoso("Arbol_Entrada_Sur_2", ent.transform, new Vector3(-4.2f, -0.22f, -1.8f), 5.2f, 4.0f);
+    }
+
+    static void CrearToldoPasilloOeste(string nombre, Transform padre, Vector3 centro, float largoZ, float anchoX, Material matCalamina, Material matMetal, Material matBanca, bool conBancas)
+    {
+        GameObject g = CrearGrupo(nombre, padre, centro);
+        int postes = Mathf.Max(2, Mathf.RoundToInt(largoZ / 4.4f) + 1);
+        for (int i = 0; i < postes; i++)
+        {
+            float z = Mathf.Lerp(-largoZ * 0.47f, largoZ * 0.47f, postes == 1 ? 0.5f : (float)i / (postes - 1));
+            CrearCaja($"Base_E_{i}", g.transform, new Vector3(anchoX * 0.36f, 0.25f, z), new Vector3(0.38f, 0.50f, 0.38f), matConcreto, true);
+            CrearCaja($"Poste_E_{i}", g.transform, new Vector3(anchoX * 0.36f, 1.55f, z), new Vector3(0.10f, 2.55f, 0.10f), matMetal, false);
+            CrearCaja($"Base_O_{i}", g.transform, new Vector3(-anchoX * 0.36f, 0.25f, z), new Vector3(0.38f, 0.50f, 0.38f), matConcreto, true);
+            CrearCaja($"Poste_O_{i}", g.transform, new Vector3(-anchoX * 0.36f, 1.45f, z), new Vector3(0.10f, 2.35f, 0.10f), matMetal, false);
+        }
+
+        GameObject techo = CrearCaja("Techo_Calamina_Toldo", g.transform, new Vector3(0f, 2.86f, 0f), new Vector3(anchoX + 0.7f, 0.08f, largoZ + 0.15f), matCalamina, false);
+        techo.transform.localRotation = Quaternion.Euler(0f, 0f, -8f);
+
+        if (conBancas)
+        {
+            int numBancas = Mathf.Max(1, Mathf.RoundToInt(largoZ / 6.2f));
+            for (int b = 0; b < numBancas; b++)
+            {
+                float bz = Mathf.Lerp(-largoZ * 0.34f, largoZ * 0.34f, numBancas == 1 ? 0.5f : (float)b / (numBancas - 1));
+                CrearCaja($"Banca_Asiento_{b}", g.transform, new Vector3(-0.35f, 0.46f, bz), new Vector3(0.50f, 0.08f, 2.1f), matBanca, true);
+                CrearCaja($"Banca_Respaldo_{b}", g.transform, new Vector3(-0.56f, 0.76f, bz), new Vector3(0.07f, 0.40f, 2.1f), matBanca, false);
+                CrearCaja($"Banca_Pata1_{b}", g.transform, new Vector3(-0.35f, 0.23f, bz - 0.85f), new Vector3(0.44f, 0.46f, 0.08f), matPosteNegro, false);
+                CrearCaja($"Banca_Pata2_{b}", g.transform, new Vector3(-0.35f, 0.23f, bz + 0.85f), new Vector3(0.44f, 0.46f, 0.08f), matPosteNegro, false);
+            }
+        }
     }
 
     // =========================================================================
