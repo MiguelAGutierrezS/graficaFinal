@@ -122,6 +122,9 @@ public static class ConstruirEdificioCompleto
         // 6. Fachada Exterior Arquitectónica para Planta Baja + 4 Pisos (5 niveles = 18.50m)
         ConstruirFachadaYTecho(raiz.transform, 5);
 
+        // 6B. Plaza exterior (Norte, Z > 21), zona de ajedrez, cancha con alambrado y parte trasera (Este, X > 82)
+        ConstruirPlazaExterior.ConstruirPlazaYParteTrasera(raiz.transform);
+
         // 7. Extintores recogibles, Propagador de incendio y Ruta Bloqueada con NavMeshObstacle (carve)
         CrearExtintoresEdificio(raiz.transform);
         PropagadorIncendio propagador = CrearPropagadorIncendio(raiz.transform, fuegosPropagacion);
@@ -1286,7 +1289,7 @@ public static class ConstruirEdificioCompleto
             SerializedProperty prop = so.FindProperty("limites");
             if (prop != null)
             {
-                prop.boundsValue = new Bounds(new Vector3(41f, 12f, 6.0f), new Vector3(124f, 44f, 60f));
+                prop.boundsValue = new Bounds(new Vector3(44f, 12f, 20.0f), new Vector3(132f, 44f, 92f));
                 so.ApplyModifiedProperties();
                 EditorUtility.SetDirty(limite);
             }
