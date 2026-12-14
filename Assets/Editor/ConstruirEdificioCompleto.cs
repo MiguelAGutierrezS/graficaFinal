@@ -547,9 +547,14 @@ public static class ConstruirEdificioCompleto
         {
             MobiliarioEdificio.ConstruirAuditorio(estructura.transform, mobiliario.transform, etiquetas.transform, matPared, matMarco, matVidrioVentana);
         }
+        else if (indicePiso == 2)
+        {
+            // Segundo Piso (encima de la terraza del 1er piso): SIN pasillo — gran Oficina del Decano (Ing. Peinado)
+            MobiliarioEdificio.EquiparOficinaDecano(estructura.transform, mobiliario.transform, etiquetas.transform, matPared, matMarco);
+        }
         else
         {
-            // Pisos 2 y 3 (ala Oeste sobre la azotea): Oficinas Administrativas en lugar de aulas
+            // Tercer Piso (ala Oeste): Oficinas Administrativas
             CrearMuroHorizontalConPuerta("Muro_OficinaAdminNorte_Sur", alaOeste.transform, 0f, XInicioCuerpo, 11.4f, 15.0f, 16.5f, matPared, matMarco, matPuertaMadera, true, true, $"ADM-{indicePiso}A");
             CrearMuroHorizontalConPuerta("Muro_OficinaAdminSur_Norte", alaOeste.transform, 0f, XInicioCuerpo, 7.4f, 15.0f, 16.5f, matPared, matMarco, matPuertaMadera, false, true, $"ADM-{indicePiso}B");
 
@@ -1412,9 +1417,12 @@ public static class ConstruirEdificioCompleto
                 jugador.gameObject.AddComponent<ControladorPuertas>();
                 EditorUtility.SetDirty(jugador.gameObject);
             }
-            if (jugador.GetComponent<GestorRescateCiviles>() == null)
+            // Reemplazar GestorRescateCiviles antiguo por el nuevo componente modular SistemaPuntajeRescate
+            GestorRescateCiviles viejoGestor = jugador.GetComponent<GestorRescateCiviles>();
+            if (viejoGestor != null) Object.DestroyImmediate(viejoGestor);
+            if (jugador.GetComponent<SistemaPuntajeRescate>() == null)
             {
-                jugador.gameObject.AddComponent<GestorRescateCiviles>();
+                jugador.gameObject.AddComponent<SistemaPuntajeRescate>();
                 EditorUtility.SetDirty(jugador.gameObject);
             }
 

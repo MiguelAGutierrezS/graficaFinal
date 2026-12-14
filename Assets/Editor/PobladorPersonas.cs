@@ -8,7 +8,7 @@ using UnityEngine.AI;
 /// <summary>
 /// Crea el punto de encuentro exterior, configura el NavMeshSurface del edificio completo
 /// y reparte 24 personas con NavMesh en los 5 niveles (Planta Baja + 4 pisos),
-/// con rutinas previas por aulas/pasillos, velocidades/rutas variadas y personas desorientadas.
+/// con rutinas previas por aulas/pasillos, velocidades/rutas variadas y personas desorientadas
 /// </summary>
 public static class PobladorPersonas
 {
@@ -20,7 +20,8 @@ public static class PobladorPersonas
         Normal,
         VegetaMorado,
         DinoVerde,
-        HotDog
+        HotDog,
+        DecanoPeinado
     }
 
     struct ConfigPersona
@@ -34,6 +35,10 @@ public static class PobladorPersonas
         public Vector3[] rutaAlterna;
         public Color color;
         public TipoSkinMinecraft skin;
+        // Datos para el componente CivilRescatable (si puntosRescate > 0, se agrega automáticamente)
+        public string nombreRescate;
+        public string rolRescate;
+        public int puntosRescate;
     }
 
     public static Transform CrearZonaEncuentro(Transform raizEdificio, Material matPatio)
@@ -177,6 +182,18 @@ public static class PobladorPersonas
                 soAg.ApplyModifiedProperties();
             }
 
+            // Si esta persona otorga puntaje al ser rescatada, le adjuntamos el componente CivilRescatable
+            if (cfg.puntosRescate > 0)
+            {
+                CivilRescatable compResc = inst.GetComponent<CivilRescatable>();
+                if (compResc == null) compResc = inst.AddComponent<CivilRescatable>();
+                SerializedObject soR = new SerializedObject(compResc);
+                soR.FindProperty("nombreCivil").stringValue = cfg.nombreRescate;
+                soR.FindProperty("rolCivil").stringValue = cfg.rolRescate;
+                soR.FindProperty("puntajeRescate").intValue = cfg.puntosRescate;
+                soR.ApplyModifiedPropertiesWithoutUndo();
+            }
+
             creadas.Add(comp);
         }
 
@@ -281,6 +298,9 @@ public static class PobladorPersonas
             case TipoSkinMinecraft.HotDog:
                 ConstruirSkinHotDog(modelo, cabeza, brazoIzq, brazoDer, piernaIzq, piernaDer, p);
                 break;
+            case TipoSkinMinecraft.DecanoPeinado:
+                ConstruirSkinDecanoPeinado(modelo, cabeza, brazoIzq, brazoDer, piernaIzq, piernaDer, p);
+                break;
             default:
                 ConstruirSkinNormal(modelo, cabeza, brazoIzq, brazoDer, piernaIzq, piernaDer, p, traje, indice);
                 break;
@@ -344,7 +364,7 @@ public static class PobladorPersonas
         ConstruirCaraHumana(cabeza, piel, new Color(0.15f, 0.20f, 0.55f), p);
     }
 
-    // FOTO 1: Personaje morado tal cual la foto (armadura morada/blanca/dorada, scouter morado y espada de diamante)
+    // personaje 1: Personaje morado  (armadura morada/blanca/dorada, scouter morado y espada de diamante)
     static void ConstruirSkinVegetaMorado(Transform modelo, Transform cabeza, Transform brazoIzq, Transform brazoDer, Transform piernaIzq, Transform piernaDer, float p)
     {
         Color morado = new Color(0.49f, 0.09f, 0.62f);
@@ -416,7 +436,7 @@ public static class PobladorPersonas
         BloqueMc("Mango", espada, new Vector3(0f, 0f, -0.10f), new Vector3(0.05f, 0.05f, 0.15f), new Color(0.42f, 0.27f, 0.12f));
     }
 
-    // FOTO 2: Disfraz verde de dinosaurio/cocodrilo con cara humana visible dentro de la boca abierta
+    // personaje 2: Disfraz verde de dinosaurio/cocodrilo con cara humana visible dentro de la boca abierta
     static void ConstruirSkinDinoVerde(Transform modelo, Transform cabeza, Transform brazoIzq, Transform brazoDer, Transform piernaIzq, Transform piernaDer, float p, int indice)
     {
         Color verde = new Color(0.47f, 0.71f, 0.22f);
@@ -490,7 +510,7 @@ public static class PobladorPersonas
         BloqueMc("Dino_Cresta_Nuca", cabeza, new Vector3(0f, 1.2f * p, -4.8f * p), new Vector3(1.6f * p, 5.0f * p, 1.1f * p), crema);
     }
 
-    // FOTO 3: Skin Hot Dog exacta (pan beige, salchicha roja continua por cabeza/torso/piernas y zigzag de mostaza amarilla)
+    // personaje 3: Skin Hot Dog exacta (pan beige, salchicha roja continua por cabeza/torso/piernas y zigzag de mostaza amarilla)
     static void ConstruirSkinHotDog(Transform modelo, Transform cabeza, Transform brazoIzq, Transform brazoDer, Transform piernaIzq, Transform piernaDer, float p)
     {
         Color pan = new Color(0.90f, 0.76f, 0.50f);
@@ -538,6 +558,57 @@ public static class PobladorPersonas
         BloqueMc("HD_Ojo_I", cabeza, new Vector3(-1.35f * p, 1.3f * p, 4.22f * p), new Vector3(1.0f * p, 1.0f * p, 0.16f * p), oscuro);
         BloqueMc("HD_Ojo_D", cabeza, new Vector3(1.35f * p, 1.3f * p, 4.22f * p), new Vector3(1.0f * p, 1.0f * p, 0.16f * p), oscuro);
         BloqueMc("HD_Boca_Cinta", cabeza, new Vector3(0f, 0.1f * p, 4.22f * p), new Vector3(4.8f * p, 0.85f * p, 0.16f * p), oscuro);
+    }
+
+    // SKIN ING. PEINADO (DECANO FICCT): camisa manga corta blanca/celeste, pantalón negro,
+    // pelo negro peinado hacia atrás, reloj plateado y carpeta manila con documento oficial en mano.
+    static void ConstruirSkinDecanoPeinado(Transform modelo, Transform cabeza, Transform brazoIzq, Transform brazoDer, Transform piernaIzq, Transform piernaDer, float p)
+    {
+        Color piel = new Color(0.84f, 0.62f, 0.46f);
+        Color pelo = new Color(0.10f, 0.10f, 0.11f);
+        Color camisa = new Color(0.91f, 0.94f, 0.98f);
+        Color camisaCuad = new Color(0.76f, 0.84f, 0.92f);
+        Color pantalon = new Color(0.15f, 0.16f, 0.18f);
+        Color zapato = new Color(0.08f, 0.08f, 0.09f);
+        Color reloj = new Color(0.76f, 0.78f, 0.82f);
+        Color manila = new Color(0.72f, 0.56f, 0.36f);
+        Color hoja = new Color(0.97f, 0.97f, 0.98f);
+
+        // Piernas: pantalón negro formal + zapatos negros
+        foreach (Transform pierna in new[] { piernaIzq, piernaDer })
+        {
+            BloqueMc("Pantalon_Decano", pierna, new Vector3(0f, -5.2f * p, 0f), new Vector3(4 * p, 10.4f * p, 4 * p), pantalon);
+            BloqueMc("Zapato_Decano", pierna, new Vector3(0f, -11.0f * p, 0.004f), new Vector3(4.1f * p, 2.0f * p, 4.2f * p), zapato);
+        }
+
+        // Torso: camisa blanca/celeste con textura de líneas/cuadros suaves, cuello en V y cinturón negro
+        BloqueMc("Camisa_Decano", modelo, new Vector3(0f, 18 * p, 0f), new Vector3(8 * p, 12 * p, 4 * p), camisa);
+        BloqueMc("Cuello_V_Piel", modelo, new Vector3(0f, 22.8f * p, 2.04f * p), new Vector3(2.2f * p, 2.2f * p, 0.14f * p), piel);
+        BloqueMc("Logo_Camisa", modelo, new Vector3(2.1f * p, 20.0f * p, 2.06f * p), new Vector3(0.9f * p, 0.7f * p, 0.12f * p), new Color(0.12f, 0.28f, 0.58f));
+        BloqueMc("Botones_Camisa", modelo, new Vector3(0f, 17.5f * p, 2.05f * p), new Vector3(0.55f * p, 8.2f * p, 0.12f * p), camisaCuad);
+        BloqueMc("Cinturon_Decano", modelo, new Vector3(0f, 12.6f * p, 0f), new Vector3(8.2f * p, 1.2f * p, 4.2f * p), zapato);
+
+        // Brazos: camisa manga corta arriba + antebrazo piel + reloj plateado en brazo izquierdo
+        foreach (Transform brazo in new[] { brazoIzq, brazoDer })
+        {
+            BloqueMc("Manga_Corta", brazo, new Vector3(0f, -2.8f * p, 0f), new Vector3(4.1f * p, 5.6f * p, 4.1f * p), camisa);
+            BloqueMc("Antebrazo_Piel", brazo, new Vector3(0f, -8.8f * p, 0f), new Vector3(3.9f * p, 6.4f * p, 3.9f * p), piel);
+        }
+        BloqueMc("Reloj_Decano", brazoIzq, new Vector3(0f, -9.2f * p, 0f), new Vector3(4.2f * p, 0.95f * p, 4.2f * p), reloj);
+
+        // Carpeta manila con documento blanco sostenida en la mano derecha (como en la foto)
+        Transform carpeta = PivoteMc("Carpeta_Decano", brazoDer, new Vector3(-0.6f * p, -9.5f * p, 2.6f * p));
+        carpeta.localRotation = Quaternion.Euler(10f, -15f, 0f);
+        BloqueMc("Sobre_Manila", carpeta, Vector3.zero, new Vector3(4.6f * p, 6.0f * p, 0.35f * p), manila);
+        BloqueMc("Documento_Blanco", carpeta, new Vector3(0f, 0f, 0.22f * p), new Vector3(3.9f * p, 5.2f * p, 0.12f * p), hoja);
+
+        // Cabeza: piel morena clara, pelo negro corto peinado atrás y cara amable
+        BloqueMc("Craneo", cabeza, Vector3.zero, new Vector3(8 * p, 8 * p, 8 * p), piel);
+        BloqueMc("Pelo_Superior", cabeza, new Vector3(0f, 4.2f * p, -0.3f * p), new Vector3(8.4f * p, 1.5f * p, 8.2f * p), pelo);
+        BloqueMc("Pelo_Trasero", cabeza, new Vector3(0f, 0.8f * p, -4.1f * p), new Vector3(8.4f * p, 6.8f * p, 0.9f * p), pelo);
+        BloqueMc("Pelo_Izq", cabeza, new Vector3(-4.1f * p, 2.0f * p, -0.8f * p), new Vector3(0.85f * p, 4.2f * p, 6.8f * p), pelo);
+        BloqueMc("Pelo_Der", cabeza, new Vector3(4.1f * p, 2.0f * p, -0.8f * p), new Vector3(0.85f * p, 4.2f * p, 6.8f * p), pelo);
+        ConstruirCaraHumana(cabeza, piel, new Color(0.14f, 0.11f, 0.10f), p);
     }
 
     static ConfigPersona[] Definir24Personas()
@@ -598,11 +669,12 @@ public static class PobladorPersonas
                 velRutina = 2.0f, velEvacuacion = 4.9f, color = azul
             },
             new ConfigPersona {
-                nombre = "Persona_06_P1_DesorientadaTerraza",
+                nombre = "Persona_06_P1_Vegetta777_Terraza",
                 posInicial = new Vector3(15.0f, y1, 9.4f),
                 rutina = new[] { new Vector3(15.0f, y1, 9.4f), new Vector3(7.0f, y1, 9.4f), new Vector3(18.0f, y1, 9.4f) },
                 comportamiento = PersonaEvacuando.ComportamientoAlarma.DesorientadaHastaGuia,
-                velRutina = 1.8f, velEvacuacion = 4.6f, color = alerta
+                velRutina = 1.8f, velEvacuacion = 4.6f, color = morado, skin = TipoSkinMinecraft.VegetaMorado,
+                nombreRescate = "Vegetta777", rolRescate = "Invitado Especial (Terraza)", puntosRescate = 30
             },
             new ConfigPersona {
                 nombre = "Persona_07_P1_Aula103_Pasillo",
@@ -636,12 +708,12 @@ public static class PobladorPersonas
                 velRutina = 2.2f, velEvacuacion = 5.2f, color = azul
             },
             new ConfigPersona {
-                nombre = "Persona_11_P2_Aula208_Pasillo",
-                posInicial = new Vector3(15.8f, y2, 13.2f),
-                rutina = new[] { new Vector3(15.8f, y2, 13.2f), new Vector3(15.8f, y2, 9.4f), new Vector3(26.0f, y2, 9.4f), new Vector3(15.8f, y2, 5.5f) },
-                comportamiento = PersonaEvacuando.ComportamientoAlarma.RutaAlterna,
-                rutaAlterna = new[] { new Vector3(36.0f, y2, 9.4f), new Vector3(28.2f, y2, 12.2f) },
-                velRutina = 2.0f, velEvacuacion = 4.3f, color = verde
+                nombre = "Persona_11_P2_Decano_IngPeinado",
+                posInicial = new Vector3(11.5f, y2, 10.4f),
+                rutina = new[] { new Vector3(11.5f, y2, 10.4f), new Vector3(8.5f, y2, 10.4f), new Vector3(15.5f, y2, 9.4f) },
+                comportamiento = PersonaEvacuando.ComportamientoAlarma.QuietaHastaGuia,
+                velRutina = 1.6f, velEvacuacion = 4.5f, color = celeste, skin = TipoSkinMinecraft.DecanoPeinado,
+                nombreRescate = "Ing. Peinado", rolRescate = "Decano FICCT", puntosRescate = 50
             },
             new ConfigPersona {
                 nombre = "Persona_12_P2_Aula205",
@@ -655,7 +727,8 @@ public static class PobladorPersonas
                 posInicial = new Vector3(44.5f, y2, 9.4f),
                 rutina = new[] { new Vector3(44.5f, y2, 9.4f), new Vector3(44.7f, y2, 13.2f), new Vector3(38.0f, y2, 9.4f) },
                 comportamiento = PersonaEvacuando.ComportamientoAlarma.QuietaHastaGuia,
-                velRutina = 1.7f, velEvacuacion = 4.7f, color = alerta
+                velRutina = 1.7f, velEvacuacion = 4.7f, color = alerta,
+                nombreRescate = "Estudiante Pasillo P2", rolRescate = "Estudiante", puntosRescate = 20
             },
             new ConfigPersona {
                 nombre = "Persona_14_P2_Direccion",
@@ -724,7 +797,8 @@ public static class PobladorPersonas
                 posInicial = new Vector3(17.2f, y4, 10.5f),
                 rutina = new[] { new Vector3(17.2f, y4, 10.5f), new Vector3(11.0f, y4, 10.5f), new Vector3(21.5f, y4, 9.4f) },
                 comportamiento = PersonaEvacuando.ComportamientoAlarma.DesorientadaHastaGuia,
-                velRutina = 1.9f, velEvacuacion = 4.8f, color = alerta
+                velRutina = 1.9f, velEvacuacion = 4.8f, color = alerta,
+                nombreRescate = "Estudiante Auditorio", rolRescate = "Estudiante", puntosRescate = 10
             },
             new ConfigPersona {
                 nombre = "Persona_23_P4_Auditorio",

@@ -6,7 +6,7 @@ using UnityEngine.AI;
 /// Controla el movimiento con NavMesh de cada persona antes y durante la emergencia:
 /// - Antes de la alarma: patrulla aulas, pasillos y zonas comunes con pausas y velocidades variadas.
 /// - Al sonar la alarma: evacúa al punto de encuentro de forma directa, por ruta alterna,
-///   o queda desorientada / quieta esperando a que el jugador se acerque y la guíe hacia la salida.
+///   o queda desorientada / quieta esperando a que el jugador se acerque y la guíe hacia la salid
 /// </summary>
 [RequireComponent(typeof(NavMeshAgent))]
 public class PersonaEvacuando : MonoBehaviour
@@ -141,11 +141,13 @@ public class PersonaEvacuando : MonoBehaviour
                     agente.ResetPath();
                 }
                 ConfigurarVelocidad(1.5f, true);
-                MostrarEtiqueta(
-                    comportamientoAlarma == ComportamientoAlarma.QuietaHastaGuia
+                CivilRescatable compRescate = GetComponent<CivilRescatable>();
+                string textoEspera = compRescate != null
+                    ? compRescate.ObtenerTextoEtiquetaEspera()
+                    : (comportamientoAlarma == ComportamientoAlarma.QuietaHastaGuia
                         ? "¡ASUSTADO!\nAcércate para guiar"
-                        : "¡DESORIENTADO!\nAcércate para guiar",
-                    new Color(1f, 0.65f, 0.1f));
+                        : "¡DESORIENTADO!\nAcércate para guiar");
+                MostrarEtiqueta(textoEspera, new Color(1f, 0.65f, 0.1f));
                 break;
         }
     }
@@ -240,7 +242,14 @@ public class PersonaEvacuando : MonoBehaviour
                 if (enExteriorPlantaBaja || cercaEncuentro)
                 {
                     rescatado = true;
-                    MostrarEtiqueta("¡A salvo!", new Color(0.3f, 1f, 0.45f));
+                    // Notifica al componente CivilRescatable para otorgar el puntaje al jugador (Patrón Observer)
+                    CivilRescatable compRescate = GetComponent<CivilRescatable>();
+                    if (compRescate != null) compRescate.MarcarComoRescatado();
+
+                    string msgSalvo = compRescate != null
+                        ? $"¡A salvo! (+{compRescate.PuntajeRescate} pts)"
+                        : "¡A salvo!";
+                    MostrarEtiqueta(msgSalvo, new Color(0.3f, 1f, 0.45f));
                     IniciarEvacuacionDirecta();
                 }
                 break;

@@ -7,9 +7,6 @@ using UnityEngine.Rendering;
 
 /// <summary>
 /// Genera el equipamiento interior realista del edificio:
-/// - Aulas (Pisos 2 y 3): pizarra blanca, proyector, cortinas azules, ventilador, filas de mesas blancas con sillas azules y escritorio docente.
-/// - Laboratorios (4to Piso): mesas largas de laboratorio, PCs de escritorio (case negro, monitor encendido, teclado), pizarra, proyector y cortinas azules.
-/// - Salón Auditorio (4to Piso, ala oeste): entrada de vidrio con marco aluminio y puerta abierta, gabinete contra incendio, cortinas rojas, pantalla gigante, podio y filas de sillas azules con paleta.
 /// </summary>
 public static class MobiliarioEdificio
 {
@@ -382,7 +379,7 @@ public static class MobiliarioEdificio
     }
 
     // =========================================================================
-    // 2C. BAÑOS COMPLETOS (FOTOS 1, 2, 3, 4 Y 5)
+    // 2C. BAÑOS COMPLETOS
     //     Hombres: mesón de granito con lavamanos/espejos + 2 urinarios al fondo.
     //     Mujeres: sin urinarios, mesón de granito + espejos hasta el final de la pared.
     //     En ambos: 4 cubículos con puertas de aluminio e inodoros, bebedero y puerta de limpieza.
@@ -421,12 +418,12 @@ public static class MobiliarioEdificio
             CrearCaja($"Lavamanos_{i + 1}", g.transform, new Vector3(xMin + 0.38f, 0.885f, zl), new Vector3(0.36f, 0.03f, 0.46f), matCeramicaBlanca, false);
             CrearCaja($"Grifo_{i + 1}", g.transform, new Vector3(xMin + 0.18f, 0.96f, zl), new Vector3(0.14f, 0.14f, 0.04f), matMetalCromado, false);
             CrearCaja($"Soporte_{i + 1}", g.transform, new Vector3(xMin + 0.32f, 0.68f, zl), new Vector3(0.44f, 0.06f, 0.05f), matAluminio, false);
-            // Espejo rectangular con marco de aluminio encima del lavamanos (Foto 2)
+            // Espejo rectangular con marco de aluminio encima del lavamanos
             CrearCaja($"Espejo_Marco_{i + 1}", g.transform, new Vector3(xMin + 0.13f, 1.58f, zl), new Vector3(0.03f, 0.96f, 0.72f), matAluminio, false);
             CrearCaja($"Espejo_{i + 1}", g.transform, new Vector3(xMin + 0.15f, 1.58f, zl), new Vector3(0.02f, 0.90f, 0.66f), matEspejo, false);
         }
 
-        // Urinarios blancos al fondo SOLO en baño de hombres (Foto 2)
+        // Urinarios blancos al fondo SOLO en baño de hombres
         if (esHombres)
         {
             for (int u = 0; u < 2; u++)
@@ -437,7 +434,7 @@ public static class MobiliarioEdificio
             }
         }
 
-        // 3. Cubículos con puertas de aluminio e inodoros en pared Este (X = xMax - 0.15, Fotos 3 y 5)
+        // 3. Cubículos con puertas de aluminio e inodoros en pared Este (X = xMax - 0.15)
         float zInicioCub = zEntrada + dirAdentro * 1.45f;
         float zFinCub = zFondo - dirAdentro * 0.25f;
         float largoCubs = Mathf.Abs(zFinCub - zInicioCub);
@@ -452,9 +449,9 @@ public static class MobiliarioEdificio
             float zB = zInicioCub + dirAdentro * ((c + 1) * pasoCub);
             float zC = (zA + zB) * 0.5f;
 
-            // División lateral blanca elevada 15cm del suelo (Foto 3)
+            // División lateral blanca elevada 15cm del suelo 
             CrearCaja($"Cubiculo_Div_{c + 1}", g.transform, new Vector3(xMax - profCub * 0.5f, 1.15f, zA), new Vector3(profCub, 2.02f, 0.06f), matCeramicaBlanca, true);
-            // Pilastra frontal de aluminio + puerta de cubículo blanca con travesaño plateado (Fotos 3 y 5)
+            // Pilastra frontal de aluminio + puerta de cubículo blanca con travesaño plateado
             CrearCaja($"Cubiculo_Poste_{c + 1}", g.transform, new Vector3(xFrenteCub, 1.08f, zA), new Vector3(0.08f, 2.16f, 0.08f), matAluminio, false);
 
             float anchoPuerta = pasoCub - 0.24f;
@@ -463,7 +460,7 @@ public static class MobiliarioEdificio
             CrearCaja("Travesano_Alum", piv.transform, new Vector3(-0.025f, 1.12f, dirAdentro * anchoPuerta * 0.5f), new Vector3(0.02f, 0.07f, anchoPuerta), matAluminio, false);
             ConfigurarPuertaGiratoria(piv, 0f, entradaAlSur ? -75f : 75f, c == 0);
 
-            // Inodoro blanco + pulsador cromado en la pared trasera (Foto 5)
+            // Inodoro blanco + pulsador cromado en la pared trasera 
             CrearInodoro(g.transform, $"Inodoro_{c + 1}", new Vector3(xMax - 0.45f, 0f, zC));
         }
         // Dintel superior común de aluminio sobre las cabinas
@@ -476,7 +473,7 @@ public static class MobiliarioEdificio
         CrearCaja("Base", ino.transform, new Vector3(0.06f, 0.18f, 0f), new Vector3(0.32f, 0.36f, 0.28f), matCeramicaBlanca, true);
         CrearCaja("Taza", ino.transform, new Vector3(-0.04f, 0.38f, 0f), new Vector3(0.46f, 0.12f, 0.38f), matCeramicaBlanca, false);
         CrearCaja("Tapa_Abierta", ino.transform, new Vector3(0.18f, 0.64f, 0f), new Vector3(0.05f, 0.42f, 0.36f), matCeramicaBlanca, false);
-        // Pulsador cromado de descarga en la pared (Foto 5)
+        // Pulsador cromado de descarga en la pared 
         CrearCaja("Pulsador_Descarga", ino.transform, new Vector3(0.30f, 0.96f, 0f), new Vector3(0.03f, 0.12f, 0.14f), matMetalCromado, false);
     }
 
@@ -501,7 +498,7 @@ public static class MobiliarioEdificio
     }
 
     // =========================================================================
-    // 2D. ZONA DE DESCANSO JUNTO AL BAÑO — SOLO PISOS 1 Y 2 (FOTOS 6 Y 7)
+    // 2D. ZONA DE DESCANSO JUNTO AL BAÑO — SOLO PISOS 1 Y 2 
     //     Pared azul intensa, antepecho guindo, barra larga de estudio con banca,
     //     bancas dobles de listones de madera oscura, gabinete rojo y basurero rojo.
     // =========================================================================
@@ -513,14 +510,14 @@ public static class MobiliarioEdificio
         float zCentro = (zMin + zMax) * 0.5f;
         float largoZ = zMax - zMin;
 
-        // Revestimiento AZUL intenso en la pared Este hacia el baño (X = xMax - 0.12, Fotos 6 y 7)
+        // Revestimiento AZUL intenso en la pared Este hacia el baño (X = xMax - 0.12,)
         CrearCaja("Pared_Azul_Descanso", g.transform, new Vector3(xMax - 0.13f, 1.75f, zCentro), new Vector3(0.04f, 3.50f, largoZ - 0.1f), matAzulDescanso, false);
 
-        // Antepecho y columna ROJO GUINDO bajo las ventanas Norte (Z = zMax - 0.13, Foto 7)
+        // Antepecho y columna ROJO GUINDO bajo las ventanas Norte (Z = zMax - 0.13)
         CrearCaja("Antepecho_Guindo_Norte", g.transform, new Vector3((xMin + xMax) * 0.5f, 0.52f, zMax - 0.13f), new Vector3(xMax - xMin - 0.1f, 1.05f, 0.05f), matGuindoDescanso, false);
         CrearCaja("Columna_Guindo_Norte", g.transform, new Vector3((xMin + xMax) * 0.5f, 1.75f, zMax - 0.14f), new Vector3(0.45f, 3.50f, 0.08f), matGuindoDescanso, false);
 
-        // Barra larga de estudio pegada a la pared azul + banca larga delante (Fotos 6 y 7)
+        // Barra larga de estudio pegada a la pared azul + banca larga delante 
         float largoBarra = largoZ - 1.4f;
         CrearCaja("Barra_Estudio_Tablero", g.transform, new Vector3(xMax - 0.52f, 0.78f, zCentro), new Vector3(0.68f, 0.06f, largoBarra), matMetalGris, true);
         for (int i = 0; i < 4; i++)
@@ -530,16 +527,16 @@ public static class MobiliarioEdificio
         }
         CrearBancaListonesMadera("Banca_Barra_Azul", g.transform, new Vector3(xMax - 1.25f, 0f, zCentro), 0.42f, largoBarra);
 
-        // 2 Bancas dobles largas de listones de madera oscura con patas metálicas en el centro (Fotos 6 y 7)
+        // 2 Bancas dobles largas de listones de madera oscura con patas metálicas en el centro 
         CrearBancaListonesMadera("Banca_Descanso_Centro_1", g.transform, new Vector3(xMin + 5.2f, 0f, zCentro + 0.5f), 0.92f, 5.4f);
         CrearBancaListonesMadera("Banca_Descanso_Centro_2", g.transform, new Vector3(xMin + 1.8f, 0f, zCentro + 0.8f), 0.55f, 5.0f);
 
-        // Mesita de estudio con banquito al frente (Foto 6)
+        // Mesita de estudio con banquito al frente 
         CrearCaja("Mesita_Descanso_Tab", g.transform, new Vector3(xMin + 2.6f, 0.74f, zMin + 1.2f), new Vector3(1.10f, 0.05f, 0.62f), matMesaBlanca, true);
         CrearCaja("Mesita_Descanso_Patas", g.transform, new Vector3(xMin + 2.6f, 0.37f, zMin + 1.2f), new Vector3(1.02f, 0.74f, 0.56f), matAluminio, false);
         CrearBancaListonesMadera("Banquito_Mesita", g.transform, new Vector3(xMin + 2.6f, 0f, zMin + 1.75f), 0.36f, 0.95f);
 
-        // Gabinete rojo contra incendio + tubería roja + basurero rojo hacia el pasillo del baño (Foto 6)
+        // Gabinete rojo contra incendio + tubería roja + basurero rojo hacia el pasillo del baño 
         CrearCaja("Gabinete_Incendio_Bano", g.transform, new Vector3(xMax + 0.14f, 1.48f, zMin - 0.14f), new Vector3(0.55f, 0.75f, 0.22f), matRojoGabinete, false);
         CrearCaja("Tuberia_Incendio_Bano", g.transform, new Vector3(xMax - 0.35f, 1.75f, zMin - 0.12f), new Vector3(0.08f, 3.50f, 0.08f), matRojoGabinete, false);
         CrearCaja("Basurero_Rojo_Pasillo", g.transform, new Vector3(xMax + 4.8f, 0.38f, zMin - 2.6f), new Vector3(0.42f, 0.76f, 0.42f), matRojoGabinete, true);
@@ -555,7 +552,7 @@ public static class MobiliarioEdificio
             float lx = Mathf.Lerp(-anchoX * 0.5f + anchoListon * 0.5f, anchoX * 0.5f - anchoListon * 0.5f, listones == 1 ? 0.5f : (float)i / (listones - 1));
             CrearCaja($"Liston_{i}", b.transform, new Vector3(lx, 0.45f, 0f), new Vector3(anchoListon, 0.05f, largoZ), matMaderaOscura, i == 0);
         }
-        // Patas metálicas grises rectangulares (Foto 7)
+        // Patas metálicas grises rectangulares 
         int patas = largoZ > 3.5f ? 3 : 2;
         for (int p = 0; p < patas; p++)
         {
@@ -569,7 +566,7 @@ public static class MobiliarioEdificio
     }
 
     // =========================================================================
-    // 2E. REJA ENROLLABLE DE ESCALERA SOLO EN 1ER PISO (FOTO 1)
+    // 2E. REJA ENROLLABLE DE ESCALERA SOLO EN 1ER PISO 
     //     Cajón galvanizado arriba, cortina metálica semi-abierta (deja paso libre
     //     para bajar a Planta Baja), letrero "PISO #1", cámara y casilleros oscuros.
     // =========================================================================
@@ -585,7 +582,7 @@ public static class MobiliarioEdificio
         CrearCaja("Marco_Centro", g.transform, new Vector3(26.45f, 1.28f, 13.95f), new Vector3(0.06f, 2.55f, 0.08f), matMetalGris, false);
         CrearCaja("Marco_Der", g.transform, new Vector3(28.12f, 1.28f, 13.95f), new Vector3(0.06f, 2.55f, 0.08f), matMetalGris, false);
 
-        // Mitad izquierda (X: 25.15..26.45) con cortina de varillas horizontales bajada (Foto 1);
+        // Mitad izquierda (X: 25.15..26.45) con cortina de varillas horizontales bajada ;
         // Mitad derecha (X: 26.45..28.12) ABIERTA para bajar libremente a Planta Baja!
         for (int i = 0; i < 18; i++)
         {
@@ -595,7 +592,7 @@ public static class MobiliarioEdificio
         CrearCaja("Guia_Vert_1", g.transform, new Vector3(25.55f, 1.28f, 13.95f), new Vector3(0.03f, 2.50f, 0.04f), matMetalGris, false);
         CrearCaja("Guia_Vert_2", g.transform, new Vector3(26.05f, 1.28f, 13.95f), new Vector3(0.03f, 2.50f, 0.04f), matMetalGris, false);
 
-        // Letrero azul "PISO #1" + placa informativa + cámara domo a la derecha (Foto 1)
+        // Letrero azul "PISO #1" + placa informativa + cámara domo a la derecha 
         CrearCaja("Placa_Piso1_Sup", g.transform, new Vector3(31.8f, 2.42f, 11.30f), new Vector3(0.55f, 0.24f, 0.03f), matPlacaAzulAula, false);
         CrearEtiqueta("Txt_Piso1", g.transform, "PISO #1", new Vector3(31.8f, 2.42f, 11.27f), 0f, 1.0f, Color.white);
         CrearCaja("Placa_Piso1_Inf", g.transform, new Vector3(31.8f, 2.10f, 11.30f), new Vector3(0.55f, 0.22f, 0.03f), matPlacaAzulAula, false);
@@ -607,12 +604,12 @@ public static class MobiliarioEdificio
         if (cam.TryGetComponent<Collider>(out var cc)) Object.DestroyImmediate(cc);
         cam.GetComponent<Renderer>().sharedMaterial = matPcNegro;
 
-        // Casilleros metálicos oscuros numerados en el fondo de la escalera (Foto 1)
+        // Casilleros metálicos oscuros numerados en el fondo de la escalera
         CrearCaja("Casilleros_Escalera_P1", g.transform, new Vector3(25.25f, 1.95f, 19.6f), new Vector3(0.38f, 1.85f, 2.4f), matCasilleroOsc, false);
     }
 
     // =========================================================================
-    // 2F. TERRAZA / AZOTEA REDISEÑADA (FOTOS 4 Y 5 — PRIMER PISO)
+    // 2F. TERRAZA / AZOTEA REDISEÑADA ( PRIMER PISO)
     //     2 columnas blancas gruesas, muros cortos laterales con murales de circuitos
     //     verde y azul, bancas dobles de listones, barra de estudio y lámparas campana.
     // =========================================================================
@@ -914,6 +911,75 @@ public static class MobiliarioEdificio
 
         // Mostrador de recepción / atención al público cerca de la entrada (X = 17.6)
         CrearCaja("Mostrador_Recepcion", g.transform, new Vector3(xMax - 1.15f, 0.52f, zCentro), new Vector3(0.65f, 1.04f, 2.2f), matMaderaOscura, true);
+    }
+
+    // =========================================================================
+    // 2L. OFICINA DEL DECANO (ING. PEINADO) — 2DO PISO SIN PASILLO (X: 0..19, Z: 0.-.21)
+    //     Todo el ala Oeste sobre la terraza es el gran Decanato cerrado en X = 19
+    //     con una puerta principal de acceso y mobiliario ejecutivo completo.
+    // =========================================================================
+    public static void EquiparOficinaDecano(Transform padreEstructura, Transform padreMobiliario, Transform padreEtiquetas, Material matPared, Material matMarco)
+    {
+        CargarMateriales();
+        GameObject est = CrearGrupo("Decanato_Estructura_P2", padreEstructura);
+        GameObject mob = CrearGrupo("Equip_Decanato_IngPeinado", padreMobiliario);
+
+        // Cierre del acceso en X = 19.0 (Z: 7.4..11.4) con puerta funcional en Z = 8.6..10.2 (SIN pasillo interior)
+        float x = 19.0f;
+        CrearCaja("Dec_Muro_Sur", est.transform, new Vector3(x, 1.75f, 8.0f), new Vector3(0.22f, 3.50f, 1.2f), matPared, true);
+        CrearCaja("Dec_Muro_Norte", est.transform, new Vector3(x, 1.75f, 10.8f), new Vector3(0.22f, 3.50f, 1.2f), matPared, true);
+        CrearCaja("Dec_Dintel", est.transform, new Vector3(x, 2.92f, 9.4f), new Vector3(0.22f, 1.16f, 1.6f), matPared, true);
+        CrearCaja("Dec_Marco", est.transform, new Vector3(x, 2.33f, 9.4f), new Vector3(0.26f, 0.06f, 1.6f), matMarco, false);
+
+        // Puerta interactiva de madera oscura del Decanato
+        GameObject piv = CrearGrupo("Decanato_Puerta_Pivote", est.transform, new Vector3(x, 0f, 8.64f));
+        CrearCaja("Hoja_Decanato", piv.transform, new Vector3(0f, 1.15f, 0.76f), new Vector3(0.06f, 2.30f, 1.52f), matMaderaOscura, true);
+        CrearCaja("Manija_Decanato", piv.transform, new Vector3(0.06f, 1.05f, 1.32f), new Vector3(0.06f, 0.05f, 0.14f), matMetalCromado, false);
+        ConfigurarPuertaGiratoria(piv, 0f, -85f, false);
+
+        // Placa azul y letrero exterior "DECANATO - ING. PEINADO"
+        CrearCaja("Placa_Decanato", est.transform, new Vector3(19.16f, 2.68f, 9.4f), new Vector3(0.04f, 0.44f, 2.2f), matPlacaAzulAula, false);
+        CrearEtiqueta("Txt_Placa_Decanato", padreEtiquetas, "DECANATO\nING. PEINADO", new Vector3(19.20f, 2.68f, 9.4f), -90f, 1.6f, Color.white);
+
+        // Cortinas azules sobre las ventanas exteriores (Oeste, Norte y Sur)
+        CrearCortina(mob.transform, "Dec_Cortina_Oeste", new Vector3(0.25f, 1.80f, 10.5f), 17.5f, 2.4f, false, matCortinaAzul);
+        CrearCortina(mob.transform, "Dec_Cortina_Norte", new Vector3(9.5f, 1.80f, 20.78f), 13.0f, 2.4f, true, matCortinaAzul);
+        CrearCortina(mob.transform, "Dec_Cortina_Sur", new Vector3(9.5f, 1.80f, 0.22f), 13.0f, 2.4f, true, matCortinaAzul);
+
+        // Gran escritorio ejecutivo del Decano (X = 5.2, Z = 10.5) mirando hacia la puerta (+X)
+        GameObject esc = CrearGrupo("Escritorio_Decano", mob.transform, new Vector3(5.2f, 0f, 10.5f));
+        CrearCaja("Tablero_Principal", esc.transform, new Vector3(0f, 0.78f, 0f), new Vector3(1.10f, 0.07f, 2.80f), matMaderaOscura, true);
+        CrearCaja("Frente_Ejecutivo", esc.transform, new Vector3(0.48f, 0.39f, 0f), new Vector3(0.08f, 0.76f, 2.74f), matMaderaOscura, false);
+        CrearCaja("Ala_Lateral", esc.transform, new Vector3(-0.95f, 0.78f, -1.0f), new Vector3(1.40f, 0.06f, 0.75f), matMaderaOscura, true);
+        CrearEstacionPC(esc.transform, "PC_Decano", new Vector3(0.05f, 0.82f, 0.45f));
+        CrearSillaSimple(esc.transform, "Sillon_Decano", new Vector3(-0.95f, 0f, 0.1f), 90f);
+        CrearSillaSimple(esc.transform, "Silla_Visita_D1", new Vector3(1.15f, 0f, -0.65f), -90f);
+        CrearSillaSimple(esc.transform, "Silla_Visita_D2", new Vector3(1.15f, 0f, 0.65f), -90f);
+
+        // Banderas institucionales detrás del escritorio del Decano
+        CrearCaja("Dec_Asta_1", mob.transform, new Vector3(2.2f, 1.35f, 8.2f), new Vector3(0.05f, 2.7f, 0.05f), matAluminio, false);
+        CrearCaja("Dec_Bandera_1", mob.transform, new Vector3(2.2f, 1.65f, 8.3f), new Vector3(0.30f, 1.35f, 0.16f), matSillaAzul, false);
+        CrearCaja("Dec_Asta_2", mob.transform, new Vector3(2.2f, 1.35f, 12.8f), new Vector3(0.05f, 2.7f, 0.05f), matAluminio, false);
+        CrearCaja("Dec_Bandera_2", mob.transform, new Vector3(2.2f, 1.65f, 12.7f), new Vector3(0.30f, 1.35f, 0.16f), matCortinaRoja, false);
+
+        // Mesa de reuniones / Consejo Facultativo en el lado Norte (X = 11.2, Z = 16.2)
+        CrearCaja("Mesa_Reuniones_Dec", mob.transform, new Vector3(11.2f, 0.76f, 16.2f), new Vector3(4.2f, 0.07f, 1.45f), matMaderaOscura, true);
+        CrearCaja("Mesa_Reu_Base1", mob.transform, new Vector3(9.8f, 0.38f, 16.2f), new Vector3(0.25f, 0.74f, 0.95f), matMaderaOscura, false);
+        CrearCaja("Mesa_Reu_Base2", mob.transform, new Vector3(12.6f, 0.38f, 16.2f), new Vector3(0.25f, 0.74f, 0.95f), matMaderaOscura, false);
+        for (int i = 0; i < 3; i++)
+        {
+            float xs = 9.7f + i * 1.5f;
+            CrearSillaSimple(mob.transform, $"Silla_Reu_N_{i}", new Vector3(xs, 0f, 17.35f), 180f);
+            CrearSillaSimple(mob.transform, $"Silla_Reu_S_{i}", new Vector3(xs, 0f, 15.05f), 0f);
+        }
+
+        // Sala de espera con sillones y libreros en el lado Sur (X = 11.2, Z = 4.2)
+        CrearCaja("Sofa_Dec_1", mob.transform, new Vector3(11.2f, 0.42f, 2.4f), new Vector3(2.8f, 0.84f, 0.85f), matSillaAzul, true);
+        CrearCaja("Mesa_Centro_Dec", mob.transform, new Vector3(11.2f, 0.28f, 4.1f), new Vector3(1.5f, 0.52f, 0.75f), matMaderaOscura, true);
+        CrearCaja("Estante_Libros_Dec_1", mob.transform, new Vector3(18.5f, 1.15f, 4.2f), new Vector3(0.48f, 2.30f, 3.2f), matMaderaOscura, true);
+        CrearCaja("Estante_Libros_Dec_2", mob.transform, new Vector3(18.5f, 1.15f, 16.2f), new Vector3(0.48f, 2.30f, 3.2f), matMaderaOscura, true);
+
+        CrearEtiqueta("Label_Decanato_Interior", padreEtiquetas, "OFICINA DEL DECANO\nING. PEINADO", new Vector3(9.5f, 3.0f, 10.5f), -90f, 3.6f, new Color(0.15f, 0.15f, 0.18f));
     }
     //    Ocupa toda el ala Oeste (X: 0..19.0, Z: 0..21.0) al salir de las escaleras a la derecha.
     //    Entrada con mampara y puertas de vidrio en X = 19.0, letrero azul y gabinete rojo.
